@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Help with your account, or a payment
+    url: https://recapmemory.com/contact
+    about: Issues are public. Please write to us privately about your own account.
+  - name: A security problem
+    url: https://recapmemory.com/contact?topic=security
+    about: Please never report these in public.
