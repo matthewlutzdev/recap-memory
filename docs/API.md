@@ -10,11 +10,15 @@ A description that tools can import is at [recapmemory.com/openapi.json](https:/
 
 | Tool | Does | Needs |
 |---|---|---|
-| `search_memory`, `get_memory` | Find and read memories | read |
+| `search_memory`, `get_memory` | Find and read memories. `since`, `until` and `sort` go by date | read |
+| `list_memories` | List by date, newest or oldest first, without search words | read |
+| `memory_overview`, `related_memories` | Count what is there, and find what belongs together | read |
 | `build_context` | Collect relevant memories within a token limit | read |
 | `list_projects`, `get_project` | Read projects | read |
 | `search_conversations`, `get_conversation` | Find and read whole conversations | read, conversations |
-| `remember` | Add a memory | write |
+| `remember`, `remember_many` | Add one memory, or up to 25 at once | write |
+| `add_to_project` | Add a task, decision, idea or problem to a project | write |
+| `list_proposals` | See what became of its suggestions | read |
 | `save_conversation` | Keep a conversation, or add to one it saved | write |
 | `propose_change` | Suggest an edit or removal for the user to approve | write |
 | `whoami` | Show what the key allows | |
@@ -26,15 +30,23 @@ The same operations, with the same header and JSON bodies.
 | Request | Body |
 |---|---|
 | `GET /v1/whoami` | |
-| `POST /v1/search` | `query`, `project`, `brain`, `topic`, `kinds`, `limit` (1 to 50), `include_outdated`, `as_of` |
+| `POST /v1/search` | `query`, `project`, `brain`, `topic`, `kinds`, `limit` (1 to 50), `include_outdated`, `as_of`, `since`, `until`, `tags`, `sort` (`relevance`, `newest`, `oldest`) |
+| `POST /v1/memories/list` | `sort` (`newest`, `oldest`, `recently_changed`, `most_used`), `since`, `until`, `topic`, `kinds`, `tag`, `project`, `brain`, `include_outdated`, `limit` (1 to 100), `offset` |
+| `POST /v1/memories/overview` | `project`, `brain` |
+| `POST /v1/memories/many` | `memories` (up to 25: `content`, `kind`, `tags`, `valid_from`, `status`), `project`, `brain` |
+| `GET /v1/memories/{id}/related?limit=8` | |
+| `GET /v1/proposals` | |
+| `POST /v1/projects/{id or name}/items` | `type`, `title`, `body`, `due_at` |
 | `POST /v1/memories` | `content`, `kind`, `project`, `brain`, `topic`, `tags`, `status`, `confidence`, `sensitivity`, `short_term`, `session_id` |
 | `GET /v1/memories/{id}` | |
 | `POST /v1/memories/{id}/proposals` | `action` (`update`, `outdated`, `forget`), `reason`, `content` |
-| `POST /v1/conversations/search` | `query`, `project`, `brain`, `topic`, `limit` (1 to 20) |
+| `POST /v1/conversations/search` | `query`, `project`, `brain`, `topic`, `since`, `until`, `sort`, `offset`, `limit` (1 to 20) |
 | `POST /v1/conversations/{id}/read` | `start`, `limit` (1 to 200) |
 | `POST /v1/conversations` | `messages` (`role`, `content`), `title`, `summary`, `project`, `conversation_id` |
 | `GET /v1/projects`, `GET /v1/projects/{id or name}` | |
 | `POST /v1/context` | `query`, `project`, `target`, `format`, `token_limit` |
+
+Dates can be `2026-12-28`, `2026-12`, `2026`, `today`, `yesterday`, or `7d`, `2w`, `3m`, `1y` ago, in UTC.
 
 Topics: `coding`, `work`, `money`, `health`, `food`, `home`, `people`, `travel`, `learning`, `creative`, `hobbies`, `tech`, `admin`, `other`. `whoami` lists the brains a key may use.
 

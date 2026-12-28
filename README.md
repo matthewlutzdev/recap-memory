@@ -7,7 +7,7 @@
 **One memory for every AI you use.**<br>
 Tell something to one assistant, and the others know it too.
 
-[**Start free at recapmemory.com**](https://recapmemory.com) &nbsp;·&nbsp; [Guides](https://recapmemory.com/guides) &nbsp;·&nbsp; [Pricing](https://recapmemory.com/pricing) &nbsp;·&nbsp; [Privacy](https://recapmemory.com/privacy) &nbsp;·&nbsp; [Contact](https://recapmemory.com/contact)
+[**Start free at recapmemory.com**](https://recapmemory.com) &nbsp;·&nbsp; [Guides](https://recapmemory.com/guides) &nbsp;·&nbsp; [Documentation](https://recapmemory.com/docs) &nbsp;·&nbsp; [Pricing](https://recapmemory.com/pricing) &nbsp;·&nbsp; [Privacy](https://recapmemory.com/privacy) &nbsp;·&nbsp; [Contact](https://recapmemory.com/contact)
 
 </div>
 
