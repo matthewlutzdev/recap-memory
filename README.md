@@ -78,7 +78,7 @@ More in [Is AI memory private?](https://recapmemory.com/guides/ai-memory-privacy
 
 ## What is in this repository
 
-Guides, examples and pictures. The service itself runs at [recapmemory.com](https://recapmemory.com), and its source code is not public. Ideas and corrections to the guides are welcome as an issue. For anything about your account, use the [contact page](https://recapmemory.com/contact), because everybody can read what is written here.
+Guides, examples, pictures, and [`server.json`](server.json) for the official MCP registry. The service itself runs at [recapmemory.com](https://recapmemory.com), and its source code is not public. Ideas and corrections to the guides are welcome as an issue. For anything about your account, use the [contact page](https://recapmemory.com/contact), because everybody can read what is written here.
 
 <div align="center"><br>
 

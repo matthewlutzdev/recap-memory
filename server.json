@@ -1,0 +1,27 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "com.recapmemory/memory",
+  "title": "Recap Memory",
+  "description": "One memory shared by Claude, ChatGPT, Cursor and more. Hosted, OAuth sign-in, nothing to install.",
+  "version": "1.0.0",
+  "websiteUrl": "https://recapmemory.com",
+  "repository": {
+    "url": "https://github.com/matthewlutzdev/recap-memory",
+    "source": "github"
+  },
+  "icons": [
+    {
+      "src": "https://recapmemory.com/icon-512.png",
+      "mimeType": "image/png",
+      "sizes": [
+        "512x512"
+      ]
+    }
+  ],
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://recapmemory.com/mcp"
+    }
+  ]
+}
