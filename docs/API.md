@@ -19,7 +19,7 @@ A description that tools can import is at [recapmemory.com/openapi.json](https:/
 | `remember`, `remember_many` | Add one memory, or up to 25 at once | write |
 | `add_to_project` | Add a task, decision, idea or problem to a project | write |
 | `list_proposals` | See what became of its suggestions | read |
-| `save_conversation` | Keep a conversation, or add to one it saved | write |
+| `save_conversation` | Keep a conversation word for word, or only its summary, or add to one it saved. Lasting facts the user said in it are remembered too | write |
 | `propose_change` | Suggest an edit or removal for the user to approve | write |
 | `whoami` | Show what the key allows | |
 

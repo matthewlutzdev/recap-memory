@@ -30,11 +30,20 @@ Recap Memory sits between them. You connect each app once, and from then on they
 | **Gemini CLI** | `gemini mcp add --transport http --scope user recapmemory https://recapmemory.com/mcp` ([guide](https://recapmemory.com/guides/gemini-cli-memory)) |
 | **Cursor** | Copy [`examples/cursor.mcp.json`](examples/cursor.mcp.json) to `~/.cursor/mcp.json` ([guide](https://recapmemory.com/guides/cursor-memory)) |
 | **VS Code** | Copy [`examples/vscode.mcp.json`](examples/vscode.mcp.json) to `.vscode/mcp.json` ([guide](https://recapmemory.com/guides/cursor-memory)) |
+| **All agents on one computer** | `npx recap-memory connect` ([guide](https://recapmemory.com/local-agents), [npm](https://www.npmjs.com/package/recap-memory), [code](package)) |
 | **Ollama, LM Studio, Open WebUI** | Use an access key ([guide](https://recapmemory.com/guides/local-llm-memory)) |
 | **Home Assistant** | Add the Model Context Protocol integration ([guide](https://recapmemory.com/guides/home-assistant-memory)) |
 | **Your own program** | One web request. See [`examples/ask_memory.py`](examples/ask_memory.py) and the [API](docs/API.md) |
 
 Then try it. Tell one app *“Remember that I am allergic to peanuts”*, open another, and ask *“What should I cook tonight?”*
+
+## Local agents that share a brain
+
+```sh
+npx recap-memory connect
+```
+
+It finds Claude Code, Codex, Cursor, VS Code, Gemini CLI, OpenCode, Windsurf and LM Studio on your computer, signs in once and connects them. Run `npx recap-memory init` in a project, and its agents look into the shared memory before they start and write down what they decide. For your own agents, with Ollama or anything else, there is a small JavaScript library in the same [package](package).
 
 ## See what it knows
 
