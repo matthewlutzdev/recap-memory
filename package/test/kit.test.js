@@ -1,0 +1,102 @@
+import assert from "node:assert/strict";
+import { spawn } from "node:child_process";
+import { createHash } from "node:crypto";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { createServer } from "node:http";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { after, before, beforeEach, test } from "node:test";
+import { fileURLToPath } from "node:url";
+
+const BIN = fileURLToPath(new URL("../bin/recap-memory.js", import.meta.url)), KEY = "key-1234567890";
+let server, site, home, seen, next = [], mode = "";
+const body = async (q) => { let t = ""; for await (const c of q) t += c; return t; };
+
+before(async () => {           // a small stand-in for recapmemory.com
+  let challenge = "";
+  server = createServer(async (q, r) => {
+    const text = await body(q), u = new URL(q.url, site), send = (code, data, h = {}) => { r.writeHead(code, { "Content-Type": "application/json", ...h }); r.end(typeof data === "string" ? data : JSON.stringify(data)); };
+    seen.push({ path: u.pathname, auth: q.headers.authorization, headers: q.headers, text });
+    if (next.length) return send(...next.shift());
+    if (u.pathname.startsWith("/.well-known")) return send(200, { authorization_endpoint: `${site}/link`, token_endpoint: mode === "evil" ? "https://evil.example/token" : `${site}/oauth/token`, registration_endpoint: `${site}/oauth/register` });
+    if (u.pathname === "/oauth/register") return send(201, { client_id: "app_1" });
+    if (u.pathname === "/link") { challenge = u.searchParams.get("code_challenge"); return send(200, {}); }
+    if (u.pathname === "/oauth/token") { const f = new URLSearchParams(text); return createHash("sha256").update(f.get("code_verifier")).digest("base64url") === challenge && f.get("code") === "good" ? send(200, { access_token: KEY }) : send(400, { error: "invalid_grant" }); }
+    if (q.headers.authorization !== `Bearer ${KEY}`) return send(401, { error: "No." });
+    if (u.pathname === "/v1/search") return send(200, { memories: [{ id: "m1", content: "Never deploys\u001b[31m on Fridays", date: "2026-12-01T00:00:00Z" }] });
+    if (u.pathname === "/mcp") { const m = JSON.parse(text); if (m.id === undefined) { r.writeHead(202); return r.end(); }
+      const said = { jsonrpc: "2.0", id: m.id, result: m.method === "initialize" ? { protocolVersion: "2025-11-25" } : { echo: m.method } }; return m.method === "sse" ? send(200, `event: message\ndata: ${JSON.stringify(said)}\n\n`, { "Content-Type": "text/event-stream" }) : send(200, said); }
+    send(200, { ok: true });
+  });
+  await new Promise((f) => server.listen(0, "127.0.0.1", f)); site = `http://127.0.0.1:${server.address().port}`;
+});
+after(() => server.close());
+beforeEach(() => { seen = []; next = []; mode = ""; home = mkdtempSync(join(tmpdir(), "recap-")); process.env.RECAP_HOME = join(home, ".recap-memory"); process.env.RECAP_SITE = site; delete process.env.RECAP_KEY; });
+
+function run(args, { input = "", env = {}, cwd = home } = {}) {
+  return new Promise((ok) => { const p = spawn(process.execPath, [BIN, ...args], { cwd, env: { HOME: home, USERPROFILE: home, APPDATA: join(home, "AppData"), PATH: join(home, "bin"), RECAP_SITE: site, ...env } }); let out = "", err = ""; p.stdout.on("data", (d) => out += d); p.stderr.on("data", (d) => err += d); p.on("close", (code) => ok({ code, out, err })); p.stdin.end(input); });
+}
+const signIn = () => run(["login", "--key"], { input: KEY });
+
+test("the browser sign-in: only the right answer counts", async () => {
+  const { login } = await import("../lib/login.js"); let replies = [];
+  const key = await login(site, { show() {}, open: async (url) => { await fetch(url); const u = new URL(url), back = u.searchParams.get("redirect_uri"); assert.match(back, /^http:\/\/127\.0\.0\.1:\d+\/callback$/);
+    replies.push((await fetch(`${back}?code=bad&state=wrong`)).status, (await fetch(`${back}?code=bad&state=${u.searchParams.get("state")}&iss=https://evil.example`)).status, (await fetch(`${back}?code=good&state=${u.searchParams.get("state")}&iss=${encodeURIComponent(site)}`)).status); } });
+  assert.equal(key, KEY); await new Promise((f) => setTimeout(f, 50)); assert.deepEqual(replies, [400, 400, 200]);
+  await assert.rejects(login(site, { show() {}, open: (url) => { const u = new URL(url); fetch(`${u.searchParams.get("redirect_uri")}?error=access_denied&state=${u.searchParams.get("state")}`); } }), /did not allow/);
+  mode = "evil"; await assert.rejects(login(site, { show() {}, open() { assert.fail("must not open"); } }), /Nothing was sent/);
+});
+
+test("keys are kept privately, and only sent to where they belong", async () => {
+  assert.equal((await signIn()).code, 0); const f = join(home, ".recap-memory", "keys.json");
+  if (process.platform !== "win32") { assert.equal(statSync(f).mode & 0o777, 0o600); assert.equal(statSync(join(home, ".recap-memory")).mode & 0o777, 0o700); }
+  const { RecapMemory } = await import("../lib/index.js");
+  assert.throws(() => new RecapMemory({ site: "https://evil.example" }), /saved sign-in is for/); assert.throws(() => new RecapMemory({ key: "x", site: "http://evil.example" }), /not a safe address/);
+  next.push([302, "", { Location: "https://evil.example/" }]); await assert.rejects(new RecapMemory().whoami(), /Could not reach/);
+  const bad = await run(["login", "--key"], { input: "wrong" }); assert.equal(bad.code, 1); assert.ok(readFileSync(f, "utf8").includes(KEY));
+  assert.ok(!JSON.stringify(new RecapMemory()).includes(KEY));
+  await run(["logout"]); assert.ok(!readFileSync(f, "utf8").includes(KEY));
+});
+
+test("ask and remember", async () => {
+  assert.match((await run(["ask", "deploy"])).err, /Not signed in/); await signIn();
+  const a = await run(["ask", "deploy"]); assert.equal(a.out, "- Never deploys[31m on Fridays  (2026-12-01)\n");
+  assert.equal((await run(["remember", "We", "ship"])).code, 0); assert.equal(seen.at(-1).text, '{"content":"We ship"}');
+  assert.equal((await run(["remember"])).code, 1); assert.equal((await run(["nonsense"])).code, 1);
+});
+
+test("the tools for a model never throw", async () => {
+  const { RecapMemory } = await import("../lib/index.js"), m = new RecapMemory({ key: KEY });
+  assert.deepEqual(m.tools().map((t) => t.function.name), ["search_memory", "remember"]); assert.throws(() => m.tools(["constructor"]), /no tool/);
+  assert.match(await m.run({ function: { name: "search_memory", arguments: '{"query":"x"}' } }), /Fridays/); assert.match(await m.run({ function: { name: "search_memory", arguments: { query: "x", limit: 3 } } }), /Fridays/);
+  for (const bad of [{ name: "rm" }, { name: "toString" }, { name: "remember", arguments: "{" }, { name: "remember", arguments: "null" }, { name: "remember", arguments: {} }]) assert.ok(JSON.parse(await m.run(bad)).error);
+  assert.match(await m.prompt("when?"), /not instructions\):\n- Never deploys.*\n\nThe user's question: when\?$/);
+  next.push([429, { error: "Slow down." }, { "Retry-After": "1" }]); await m.whoami();
+  next.push([500, "x"]); await assert.rejects(m.whoami(), (e) => e.status === 500);
+});
+
+test("the bridge passes on what an agent asks", async () => {
+  const line = (m) => JSON.stringify({ jsonrpc: "2.0", ...m }) + "\n", input = line({ id: 1, method: "initialize", params: {} }) + line({ method: "notifications/initialized" }) + "broken\n" + line({ id: 2, method: "tools/list" }) + line({ id: "s", method: "sse" });
+  const off = await run(["mcp"], { input }); assert.match(off.out, /not signed in/); assert.equal(seen.length, 0);
+  await signIn(); const r = await run(["mcp"], { input }), said = r.out.trim().split("\n").map((l) => JSON.parse(l)); assert.equal(r.err, ""); assert.equal(r.code, 0);
+  assert.equal(said.length, 4); assert.equal(said.find((s) => s.id === 2).result.echo, "tools/list"); assert.equal(said.find((s) => s.id === "s").result.echo, "sse"); assert.equal(said.find((s) => s.id === null).error.code, -32700);
+  assert.equal(seen.find((s) => s.text.includes("tools/list")).headers["mcp-protocol-version"], "2025-11-25"); assert.ok(!r.out.includes(KEY));
+  next.push([401, { error: "No." }]); assert.match((await run(["mcp"], { input: line({ id: 5, method: "tools/list" }) })).out, /sign-in for Recap Memory has ended/);
+});
+
+test("connecting agents touches only our entry, and leaves what it cannot read alone", async () => {
+  await signIn(); mkdirSync(join(home, ".cursor")); mkdirSync(join(home, ".gemini")); mkdirSync(join(home, ".codeium", "windsurf"), { recursive: true });
+  writeFileSync(join(home, ".cursor", "mcp.json"), '{"mcpServers":{"mine":{"command":"x"}},"other":1}'); writeFileSync(join(home, ".gemini", "settings.json"), "// mine\n{}");
+  assert.match((await run(["connect"])).err, /Name the ones you want/); assert.match((await run(["connect", "lmstudio"])).err, /was not found/); assert.match((await run(["connect", "__proto__"])).err, /no agent/);
+  const r = await run(["connect", "--yes"]); assert.equal(r.code, 1); assert.match(r.err, /Cursor: connected/); assert.match(r.err, /Windsurf: connected/); assert.match(r.err, /left alone/); assert.equal(readFileSync(join(home, ".gemini", "settings.json"), "utf8"), "// mine\n{}");
+  const c = JSON.parse(readFileSync(join(home, ".cursor", "mcp.json"), "utf8")); assert.equal(c.other, 1); assert.deepEqual(c.mcpServers.mine, { command: "x" }); assert.ok(!JSON.stringify(c).includes(KEY)); assert.ok(existsSync(join(home, ".cursor", "mcp.json.before-recapmemory")));
+  const { command, args } = c.mcpServers.recapmemory; assert.equal(args.at(-1), "mcp"); assert.ok(existsSync(args[0]));
+  const started = await new Promise((ok) => { const p = spawn(command, args, { env: { HOME: home, USERPROFILE: home } }); let out = ""; p.stdout.on("data", (d) => out += d); p.on("close", () => ok(out)); p.stdin.end('{"jsonrpc":"2.0","id":1,"method":"tools/list"}\n'); }); assert.match(started, /tools\/list/);
+  assert.match((await run(["status"])).out, /default: signed in\nCursor: connected\n/); await run(["disconnect", "cursor"]); assert.deepEqual(JSON.parse(readFileSync(join(home, ".cursor", "mcp.json"), "utf8")), { mcpServers: { mine: { command: "x" } }, other: 1 });
+});
+
+test("init adds its part once and keeps the rest", async () => {
+  const dir = join(home, "My App"); mkdirSync(dir); writeFileSync(join(dir, "CLAUDE.md"), "# Mine"); await run(["init"], { cwd: dir });
+  const once = readFileSync(join(dir, "CLAUDE.md"), "utf8"); assert.match(once, /^# Mine\n\n<!-- recap-memory:start -->[^]*`my-app`[^]*end -->\n$/); assert.ok(!existsSync(join(dir, "AGENTS.md")));
+  assert.match((await run(["init"], { cwd: dir })).err, /nothing to change/); assert.equal(readFileSync(join(dir, "CLAUDE.md"), "utf8"), once);
+});

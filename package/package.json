@@ -1,0 +1,18 @@
+{
+  "name": "recap-memory",
+  "version": "0.1.0",
+  "description": "One memory for the AI agents on your computer. Connects Claude Code, Codex, Cursor, VS Code, Gemini CLI and your own Ollama scripts to Recap Memory.",
+  "keywords": ["ai", "memory", "mcp", "agents", "agent-memory", "ollama", "claude-code", "codex", "cursor", "local-llm"],
+  "homepage": "https://recapmemory.com",
+  "repository": { "type": "git", "url": "git+https://github.com/matthewlutzdev/recap-memory.git", "directory": "package" },
+  "bugs": "https://github.com/matthewlutzdev/recap-memory/issues",
+  "license": "MIT",
+  "type": "module",
+  "engines": { "node": ">=20" },
+  "bin": { "recap-memory": "bin/recap-memory.js" },
+  "exports": { ".": { "types": "./index.d.ts", "default": "./lib/index.js" }, "./package.json": "./package.json" },
+  "types": "./index.d.ts",
+  "files": ["bin", "lib", "examples", "index.d.ts"],
+  "scripts": { "test": "node --test test/*.test.js" },
+  "publishConfig": { "access": "public" }
+}
