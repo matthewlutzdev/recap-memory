@@ -13,6 +13,13 @@ const HELP = `Recap Memory: one memory for the AI agents on your computer.
   npx recap-memory ask "how do we deploy?"
   npx recap-memory remember "We never deploy on Fridays"
 
+  A memory in one file, without an account and without internet:
+  npx recap-memory brain check FILE   Is it a valid brain file, and what is in it
+  npx recap-memory brain ask FILE "where do we live?"
+  npx recap-memory brain add FILE "We never deploy on Fridays"
+  npx recap-memory brain mcp FILE     A local MCP server for any agent. --read-only: it cannot add
+  npx recap-memory brain save FILE    Your online memories as a file (needs the sign-in)
+
   npx recap-memory login              Only sign in
   npx recap-memory disconnect [agent] Take it out of one agent, or of all
   npx recap-memory logout             Forget the sign-in on this computer
@@ -29,13 +36,15 @@ const err = (t) => console.error(t), clean = (t) => String(t ?? "").replace(/[\u
 class Wrong extends Error {}
 
 async function main() {
-  let o; try { o = parseArgs({ allowPositionals: true, options: { as: { type: "string" }, key: { type: "boolean" }, yes: { type: "boolean", short: "y" }, help: { type: "boolean", short: "h" }, version: { type: "boolean", short: "v" } } }); } catch (e) { throw new Wrong(e.message); }
+  let o; try { o = parseArgs({ allowPositionals: true, options: { as: { type: "string" }, key: { type: "boolean" }, yes: { type: "boolean", short: "y" }, "read-only": { type: "boolean" }, help: { type: "boolean", short: "h" }, version: { type: "boolean", short: "v" } } }); } catch (e) { throw new Wrong(e.message); }
   const { values: v, positionals: [what = "help", ...rest] } = o;
   if (v.version) return console.log(JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version);
   if (v.help || what === "help") return console.log(HELP);
   const { NAME, forget, keep, profiles, savedKey } = await import("../lib/keys.js"), profile = v.as ?? process.env.RECAP_PROFILE ?? "default";
   if (!NAME.test(profile)) throw new Wrong("A name may have small letters, digits and hyphens.");
   if (what === "mcp") return (await import("../lib/bridge.js")).bridge({ profile });
+
+  if (what === "brain") return brain(rest, v);
 
   const { RecapMemory, SITE, safeSite } = await import("../lib/client.js"), memory = () => new RecapMemory({ profile: v.as });
   const signIn = async () => {
@@ -77,6 +86,22 @@ async function main() {
   }
   if (what === "disconnect") { for (const id of rest.length ? rest : Object.keys(AGENTS).filter(found)) try { err(`${AGENTS[id].label}: ${disconnect(id) ? "disconnected" : "was not connected"}`); } catch (e) { process.exitCode = 1; err(`${AGENTS[id].label}: ${e.message}`); } return; }
   throw new Wrong(`There is no command called ${clean(what)}.`);
+}
+
+async function brain([how, file, ...more], v) {
+  const said = more.join(" ").trim();
+  if (!["check", "ask", "add", "mcp", "save"].includes(how) || !file) throw new Wrong("Write: brain check, ask, add, mcp or save, and then the file.");
+  if ((how === "ask" || how === "add") && !said) throw new Wrong(`Write something after the file.`);
+  const { FORMAT, addTo, readBrain, searchBrain, serveBrain, store } = await import("../lib/brain.js");
+  if (how === "mcp") return serveBrain(file, { readOnly: v["read-only"] });
+  if (how === "add") return err(addTo(file, said) ? "Remembered." : "That was in it already.");
+  if (how === "ask") { console.log(searchBrain(readBrain(file), said).map((m) => `- ${clean(m.text)}  (${[m.date, m.chat !== undefined && `${m.who === "user" ? "you" : "AI"}, in “${clean(m.chat)}”`].filter(Boolean).join(", ") || "memory"})`).join("\n") || "Nothing about this."); return; }
+  if (how === "check") { const b = readBrain(file), chats = b.conversations ?? []; return console.log(`Valid. ${b.memories.length} memories and ${chats.length} chats with ${chats.reduce((n, c) => n + (c.messages?.length ?? 0), 0)} messages.`); }
+  const { existsSync } = await import("node:fs"); if (existsSync(file) && !v.yes) throw new Wrong(`${file} exists. Choose another name, or add --yes to replace it.`);
+  const { RecapMemory } = await import("../lib/client.js"), me = new RecapMemory({ profile: v.as }), all = new Map();
+  for (let offset = 0; offset !== null;) { const r = await me.list({ limit: 100, offset, sort: "oldest", include_outdated: true }); for (const m of r.memories) all.set(m.id, m); offset = r.next_offset ?? null; }
+  store(file, { $schema: "https://recapmemory.com/brain.schema.json", format: FORMAT, made_by: "recap-memory", exported_at: new Date().toISOString(), memories: [...all.values()].map((m) => Object.fromEntries(["id", "content", "kind", "topic", "tags", "brain", "project", "status", "date", "valid_to"].filter((k) => m[k] != null && m[k] !== "" && !(Array.isArray(m[k]) && !m[k].length)).map((k) => [k, m[k]]))) });
+  err(`Saved ${all.size} memories in ${file}. The file is not encrypted, so keep it private. For your chats as well, open recapmemory.com/security.`);
 }
 
 /** Reads one line without showing it, or from a pipe. */

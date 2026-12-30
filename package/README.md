@@ -27,6 +27,26 @@ npx recap-memory ask "when can I deploy?"
 npx recap-memory status
 ```
 
+## A memory in one file, for home labs
+
+From version 0.3. No account and no internet. The memory is an [open JSON file](https://recapmemory.com/brain-format) on your disk.
+
+```sh
+npx recap-memory brain add brain.json "The NAS is called Otto"
+npx recap-memory brain ask brain.json "what is the NAS called"
+npx recap-memory brain check brain.json
+```
+
+`brain mcp` makes it a local MCP server for any agent that can start a program:
+
+```json
+{ "mcpServers": { "brain": { "command": "npx", "args": ["-y", "recap-memory", "brain", "mcp", "/home/me/brain.json"] } } }
+```
+
+Add `--read-only` if the agent may look but not write. Fields of your own, such as `x_host`, are kept. The search here matches words. The online memory also matches meaning.
+
+`npx recap-memory brain save brain.json` takes your online memories out as such a file. To bring one in, drop it into [Import](https://recapmemory.com/import).
+
 ## In your own agent
 
 ```sh

@@ -1,6 +1,6 @@
 {
   "name": "recap-memory",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "One memory for the AI agents on your computer. Connects Claude Code, Codex, Cursor, VS Code, Gemini CLI and your own Ollama scripts to Recap Memory.",
   "keywords": ["ai", "memory", "mcp", "agents", "agent-memory", "ollama", "claude-code", "codex", "cursor", "local-llm"],
   "homepage": "https://recapmemory.com",

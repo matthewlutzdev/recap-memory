@@ -28,3 +28,15 @@ That is a complete brain. Drop it into [Import](https://recapmemory.com/import),
 Check a file: `uvx check-jsonschema --schemafile brain.schema.json brain.json`
 
 Everything in this folder may be used freely under the [MIT licence](../package/LICENSE).
+
+## Use a file on your own computer
+
+The [package](../package) can check a file, search it, add to it, and serve it to your agents as a local MCP server, without an account. With Node 20 or newer, from a copy of this repository:
+
+```sh
+node package/bin/recap-memory.js brain check brain-format/examples/john-doe.json
+node package/bin/recap-memory.js brain ask brain-format/examples/john-doe.json "Who is our vet?"
+node package/bin/recap-memory.js brain mcp brain-format/examples/john-doe.json --read-only
+```
+
+The last one is what you give an agent as its command. [More about it](../package/README.md#a-memory-in-one-file-for-home-labs)
