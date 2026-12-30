@@ -1,6 +1,6 @@
 {
  "$schema": "https://recapmemory.com/brain.schema.json",
- "format": "recap.brain/1",
+ "format": "recap.brain/2",
  "name": "John Doe",
  "made_by": "Recap Memory, as an example. John and everybody in this file are invented",
  "exported_at": "2026-12-30T12:00:00Z",

@@ -2,7 +2,7 @@
 
 Most apps need only the address `https://recapmemory.com/mcp` and sign in by themselves (OAuth 2.1 with dynamic registration).
 
-For anything else, open [recapmemory.com](https://recapmemory.com), go to **AI Connections** and press **Create access key**. You choose what it may see, and you can end it at any time. Send it as `Authorization: Bearer <key>`. Never put it into code that you share.
+For anything else, open [recapmemory.com](https://recapmemory.com), go to **Apps** and press **Create access key**. You choose what it may see, and you can end it at any time. Send it as `Authorization: Bearer <key>`. Never put it into code that you share.
 
 A description that tools can import is at [recapmemory.com/openapi.json](https://recapmemory.com/openapi.json).
 

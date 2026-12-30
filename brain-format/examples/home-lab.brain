@@ -1,6 +1,6 @@
 {
   "$schema": "https://recapmemory.com/brain.schema.json",
-  "format": "recap.brain/1",
+  "format": "recap.brain/2",
   "name": "Home lab",
   "made_by": "my own script",
   "exported_at": "2026-12-30T12:00:00Z",

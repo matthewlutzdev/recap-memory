@@ -119,7 +119,7 @@ test("init adds its part once and keeps the rest", async () => {
 });
 
 test("a brain file works alone, without a sign-in", async () => {
-  const f = join(home, "b.json"), john = fileURLToPath(new URL("../../brain-format/examples/john-doe.json", import.meta.url));
+  const f = join(home, "b.json"), john = fileURLToPath(new URL("../../brain-format/examples/john-doe.brain", import.meta.url));
   assert.match((await run(["brain", "check", john])).out, /Valid\. 12 memories and 26 chats with 85 messages/);
   assert.match((await run(["brain", "ask", john, "What", "is", "Leo", "allergic", "to?"])).out, /peanuts/);
   assert.equal((await run(["brain", "add", f, "We never deploy on Fridays"])).code, 0);
@@ -127,7 +127,7 @@ test("a brain file works alone, without a sign-in", async () => {
   const b = JSON.parse(readFileSync(f, "utf8")); b.x_rack = { shelf: 2 }; b.memories[0].x_host = "otto"; writeFileSync(f, JSON.stringify(b));
   const ask = (id, name, args) => JSON.stringify({ jsonrpc: "2.0", id, method: "tools/call", params: { name, arguments: args } });
   const said = (await run(["brain", "mcp", f], { input: ["{bad", JSON.stringify({ jsonrpc: "2.0", id: 1, method: "initialize", params: { protocolVersion: "2025-06-18" } }), JSON.stringify({ jsonrpc: "2.0", method: "notifications/initialized" }), JSON.stringify({ jsonrpc: "2.0", id: 2, method: "tools/list" }), ask(3, "search_memory", { query: "when do we deploy" }), ask(4, "remember", { content: "The NAS is called Otto" }), ask(5, "remember", {}), ask(6, "constructor", {})].join("\n") + "\n" })).out.trim().split("\n").map((l) => JSON.parse(l));
-  assert.equal(said[0].error.code, -32700); assert.equal(said[1].result.protocolVersion, "2025-06-18"); assert.deepEqual(said[2].result.tools.map((t) => t.name), ["search_memory", "remember"]);
+  assert.equal(said[0].error.code, -32700); assert.equal(said[1].result.protocolVersion, "2025-06-18"); assert.deepEqual(said[2].result.tools.map((t) => t.name), ["search_memory", "remember", "save_chat"]);
   assert.match(said[3].result.content[0].text, /Fridays/); assert.ok(!said[4].result.isError); assert.ok(said[5].result.isError && said[6].result.isError);
   const now = JSON.parse(readFileSync(f, "utf8")); assert.equal(now.memories.length, 2); assert.equal(now.x_rack.shelf, 2); assert.equal(now.memories[0].x_host, "otto");
   const only = (await run(["brain", "mcp", f, "--read-only"], { input: ask(1, "remember", { content: "x" }) + "\n" })).out; assert.ok(JSON.parse(only).result.isError); assert.equal(JSON.parse(readFileSync(f, "utf8")).memories.length, 2);
@@ -143,6 +143,45 @@ test("the local server notices a file that was changed by hand, and marks what i
     assert.match(await ask(1), /upstairs/); assert.match(await ask(2), /upstairs/);
     put("The router is in the cellar now", { content: "The router is in the attic", valid_to: "2020-01-01" }); const now = await ask(3); assert.match(now, /cellar/); assert.doesNotMatch(now, /upstairs/); assert.match(now, /attic[^}]*outdated/);
   } finally { child.kill(); }
+});
+
+test("remembers who said it, with which model and when", async () => {
+  const f = join(home, "who.brain"), call = (id, name, args) => JSON.stringify({ jsonrpc: "2.0", id, method: "tools/call", params: { name, arguments: args } });
+  const out = (await run(["brain", "mcp", f], { input: [JSON.stringify({ jsonrpc: "2.0", id: 0, method: "initialize", params: { clientInfo: { name: "Lab Agent", version: "1" } } }), call(1, "remember", { content: "Otto runs Debian", kind: "nonsense", model: "llama-4" }), call(2, "remember", { content: "print(1)", kind: "code" }), call(3, "save_chat", { title: "Backups", model: "llama-4", messages: [{ role: "user", text: "Which tool for backups?" }, { role: "assistant", text: "restic", at: "2026-12-30T10:00:00Z" }, { role: "boss", text: "x" }] }), call(4, "save_chat", { messages: [] }), call(5, "search_memory", { query: "restic" })].join("\n") + "\n" })).out.trim().split("\n").map((l) => JSON.parse(l));
+  assert.ok(out[4].result.isError); assert.match(out[5].result.content[0].text, /llama-4/);
+  const b = JSON.parse(readFileSync(f, "utf8")); assert.equal(b.format, "recap.brain/2"); assert.deepEqual(b.agents.map((a) => [a.id, a.type, a.name]), [["lab-agent", "app", "Lab Agent"], ["lab-agent-2", "assistant", "Lab Agent"]]);
+  assert.equal(b.memories[0].by, "lab-agent"); assert.equal(b.memories[0].model, "llama-4"); assert.equal(b.memories[0].kind, undefined); assert.equal(b.memories[1].kind, "code"); assert.ok(Date.parse(b.memories[0].date));
+  assert.deepEqual(b.conversations[0].messages, [{ role: "user", text: "Which tool for backups?" }, { role: "assistant", text: "restic", at: "2026-12-30T10:00:00Z", by: "lab-agent-2" }]);
+  assert.match((await run(["brain", "check", f])).out, /2 memories and 1 chats with 2 messages/);
+});
+
+test("keeps pictures and code, and gives them back as they were", async () => {
+  const f = join(home, "pictures.brain"), photo = join(home, "gate.png"), code = join(home, "water.py"), out = join(home, "out"), bytes = Buffer.from([137, 80, 78, 71, 0, 1, 2, 3, 255]); writeFileSync(photo, bytes); writeFileSync(code, "def water():\n    pass\n");
+  assert.equal((await run(["brain", "attach", f, photo])).code, 1); assert.equal(existsSync(f), false);        // a picture needs words
+  assert.equal((await run(["brain", "attach", f, photo, "Our", "green", "gate"])).code, 0); assert.match((await run(["brain", "attach", f, photo, "Our green gate"])).err, /already/);
+  assert.equal((await run(["brain", "attach", f, code, "Waters the garden"])).code, 0); assert.equal((await run(["brain", "add", f, "The gate squeaks"])).code, 0);
+  assert.equal(readFileSync(f).toString("latin1", 0, 2), "PK"); if (process.platform !== "win32") assert.equal(statSync(f).mode & 0o777, 0o600);
+  assert.match((await run(["brain", "ask", f, "green gate"])).out, /gate\.png/); assert.match((await run(["brain", "ask", f, "garden"])).out, /def water/); assert.match((await run(["brain", "check", f])).out, /3 memories.*1 file beside/);
+  assert.equal((await run(["brain", "unpack", f, out])).code, 0); assert.deepEqual(readFileSync(join(out, "gate.png")), bytes); await run(["brain", "unpack", f, out]); assert.ok(existsSync(join(out, "gate 2.png")));
+  assert.equal((await run(["brain", "convert", f, join(home, "copy.brain")])).code, 0); assert.match((await run(["brain", "check", join(home, "copy.brain")])).out, /1 file/);
+  const broken = readFileSync(f); broken[broken.indexOf(bytes)] ^= 1; writeFileSync(f, broken); assert.match((await run(["brain", "unpack", f, out])).err, /has changed/);
+});
+
+test("other programs can read and write the format", async () => {
+  const { readBrain, writeBrain, fileOf, newBrain, FORMAT } = await import("recap-memory/brain"), f = join(home, "own.brain"), b = newBrain(), bytes = Buffer.from("RIFF1234WEBPx");
+  b.files = [{ id: "cat", name: "Cat.WEBP", type: "image/webp", alt: "A cat" }]; b.memories.push({ content: "The cat is called Tom", files: ["cat"], x_mine: 1 }); writeBrain(f, b, { cat: bytes });
+  const again = readBrain(f); assert.equal(again.format, FORMAT); assert.deepEqual(Buffer.from(fileOf(again, "cat")), bytes); again.memories.push("And he is old"); writeBrain(f, again);
+  assert.deepEqual(Buffer.from(fileOf(readBrain(f), "cat")), bytes); assert.equal(readBrain(f).memories[0].x_mine, 1);
+  assert.throws(() => writeBrain(f, { ...again, memories: [{ content: "x", files: ["dog"] }] }), /not in the list of files/); assert.throws(() => writeBrain(f, again, { dog: bytes }), /no file with the id/);
+  const all = readBrain(fileURLToPath(new URL("../../brain-format/examples/everything.brain", import.meta.url))); assert.equal(all.agents.length, 4); assert.equal(fileOf(all, "manual"), null); assert.ok(fileOf(all, "map").length > 1000);
+});
+
+test("a file from somebody else cannot write outside the folder", async () => {
+  const f = join(home, "bad.brain"), at = (x) => writeFileSync(f, JSON.stringify({ format: "recap.brain/2", memories: [], files: [{ id: "a", data: "aGk=", ...x }] }));
+  at({ name: "../../../escape.txt" }); assert.equal((await run(["brain", "unpack", f, join(home, "in")])).code, 0); assert.ok(existsSync(join(home, "in", "escape.txt")));
+  at({ path: "files/../../x" }); assert.match((await run(["brain", "check", f])).err, /has to begin with files/);
+  at({ name: "x.txt", sha256: "0".repeat(64) }); assert.match((await run(["brain", "unpack", f, join(home, "in")])).err, /damaged/);
+  writeFileSync(f, '{"format":"recap.brain/9","memories":[]}'); assert.match((await run(["brain", "check", f])).err, /newer version/);
 });
 
 test("measures its own speed", async () => { const r = await run(["brain", "speed"]); assert.equal(r.code, 0); assert.match(r.out, /100,000/); assert.match(r.out, /no internet/); });

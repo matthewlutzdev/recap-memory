@@ -60,14 +60,14 @@ The best score each one publishes or is credited with. Each used its own answeri
 
 ## Offline, for home labs
 
-No account, no cloud, nothing to pay. The memory is one JSON file on your disk, with a local MCP server for LM Studio, Claude Code or any other agent.
+No account, no cloud, nothing to pay. The memory is one `.brain` file on your disk, with a local MCP server for LM Studio, Claude Code or any other agent.
 
 ```sh
 npm install -g recap-memory
 
-recap-memory brain add brain.json "The NAS is called Otto"
-recap-memory brain ask brain.json "what is the NAS called"
-recap-memory brain mcp brain.json      # a local MCP server
+recap-memory brain add my.brain "The NAS is called Otto"
+recap-memory brain ask my.brain "what is the NAS called"
+recap-memory brain mcp my.brain        # a local MCP server
 recap-memory brain speed               # measure it on your own machine
 ```
 
@@ -142,12 +142,12 @@ Your brain starts as one dot. Everything you tell it makes it grow, until each p
 
 <img src="pictures/growing.webp" width="100%" alt="A brain that grows: first one glowing dot, then a few lines between dots, then a whole brain made of coloured particles">
 
-<img src="pictures/home.webp" width="100%" alt="The overview: a chart of how what it remembers grew, and the topics it is about">
+<img src="pictures/home.webp" width="100%" alt="The dashboard: a brain made of coloured particles, one colour for each part of life, next to how many memories, chats and apps there are">
 
 <table>
 <tr>
-<td width="50%"><img src="pictures/graph.webp" alt="The knowledge graph as a galaxy: topics are bright stars, with memories and chats around them"><br><b>A graph of everything.</b> Watch topics, people and projects connect.</td>
-<td width="50%"><img src="pictures/chats.webp" alt="A list of imported chats, each with its topic and a summary"><br><b>Your old chats, sorted.</b> Import ChatGPT and Claude exports. Every chat gets a topic and a summary, and is kept word for word.</td>
+<td width="50%"><img src="pictures/graph.webp" alt="The map: topics with their memories and chats around them, and what connects them"><br><b>A map of everything.</b> Watch topics, people and projects connect.</td>
+<td width="50%"><img src="pictures/chats.webp" alt="Imported chats as tiles, one for each topic, with how many there are"><br><b>Your old chats, sorted.</b> Import ChatGPT and Claude exports. Every chat gets a topic and a summary, and is kept word for word.</td>
 </tr>
 <tr>
 <td width="50%"><img src="pictures/brains.webp" alt="Three brains made of coloured particles, floating in space, with streams of light between them"><br><b>A brain for each part of life.</b> Keep work and family apart, and choose which app may look into which.</td>
@@ -158,11 +158,15 @@ Your brain starts as one dot. Everything you tell it makes it grow, until each p
 
 ## Try it without an account
 
-[Ask John Doe](https://recapmemory.com/try-it). He is invented, and his whole memory is open: read it, ask it anything, or [download the file](brain-format/examples/john-doe.json) and test any other memory with it.
+[Ask John Doe](https://recapmemory.com/try-it). He is invented, and his whole memory is open: read it, ask it anything, or [download the file](brain-format/examples/john-doe.brain) and test any other memory with it.
 
-## Your brain is a file
+## .brain: one file format for AI memory
 
-Take your memory out, or write one yourself, in an [open JSON format](brain-format). A list of sentences is enough.
+[`.brain`](brain-format) is one open file for everything an AI remembers: memories, chats, pictures, code, times, and which person, agent and model said it. Free for any app.
+
+```json
+{ "format": "recap.brain/2", "memories": ["I am allergic to peanuts"] }
+```
 
 ## What it does
 

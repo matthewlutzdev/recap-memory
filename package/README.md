@@ -5,11 +5,11 @@
 | | Offline | Online |
 |---|---|---|
 | **Good for** | Home labs, local models, private machines | The same memory in Claude, ChatGPT, your phone and your computer |
-| **Where it lives** | One JSON file on your disk | Encrypted at [recapmemory.com](https://recapmemory.com). We hold the key |
+| **Where it lives** | One `.brain` file on your disk | Encrypted at [recapmemory.com](https://recapmemory.com). We hold the key |
 | **Internet** | Only to install it | Yes |
 | **Account** | None | Free for 1 GB, no card |
 | **Search** | Matches words | Matches words and meaning |
-| **Start** | `npx recap-memory brain add brain.json "..."` | `npx recap-memory connect` |
+| **Start** | `npx recap-memory brain add my.brain "..."` | `npx recap-memory connect` |
 
 You can move between the two at any time, in both directions.
 
@@ -17,7 +17,7 @@ You can move between the two at any time, in both directions.
 
 | | |
 |---|---|
-| Size of the download | about 23 kB |
+| Size of the download | about 30 kB |
 | Other packages it installs | 0 |
 | Accounts, keys or models needed offline | 0 |
 | Agents it connects with one command | 8 |
@@ -38,34 +38,45 @@ npx recap-memory brain speed
 
 ## Offline, for home labs
 
-From version 0.3. Needs Node 20 or later.
+Needs Node 20 or later.
 
 ```sh
 npm install -g recap-memory
 
-recap-memory brain add brain.json "The NAS is called Otto"
-recap-memory brain ask brain.json "what is the NAS called"
+recap-memory brain add my.brain "The NAS is called Otto"
+recap-memory brain ask my.brain "what is the NAS called"
 ```
+
+**Pictures, documents and code fit in too** (from version 0.4):
+
+```sh
+recap-memory brain attach my.brain gate.jpg "Our garden gate"
+recap-memory brain attach my.brain backup.sh "Backs up the server"
+recap-memory brain unpack my.brain pictures/     # and out again
+recap-memory brain convert old.json new.brain    # from the older format
+```
+
+Each memory keeps its time, and which agent and model wrote it. Say "save this chat", and your agent keeps the whole chat with `save_chat`.
 
 **Give it to your AI.** `brain mcp` is a local MCP server for LM Studio, Claude Code, Cursor and any other agent that can start a program:
 
 ```json
-{ "mcpServers": { "brain": { "command": "recap-memory", "args": ["brain", "mcp", "/home/me/brain.json"] } } }
+{ "mcpServers": { "brain": { "command": "recap-memory", "args": ["brain", "mcp", "/home/me/my.brain"] } } }
 ```
 
 With a local model, nothing leaves your house. If the agent uses a model online, what it looks up goes to that company.
 
-**Make it yours.** The file is an [open format](https://recapmemory.com/brain-format), and a list of sentences is enough. Fields of your own, such as `x_host`, are kept. Change it by hand while the server runs, and the next search sees it. `brain check brain.json` says in plain words what is wrong with it.
+**Make it yours.** The file is an [open format](https://recapmemory.com/brain-format), and a list of sentences is enough. Fields of your own, such as `x_host`, are kept. Change it by hand while the server runs, and the next search sees it. `brain check my.brain` says in plain words what is wrong with it.
 
 **Look, but do not write.** Add `--read-only` after the file.
 
-**Try it with a whole life.** [John Doe](https://recapmemory.com/downloads/john-doe.json) is made up, with 26 chats and 12 memories:
+**Try it with a whole life.** [John Doe](https://recapmemory.com/downloads/john-doe.brain) is made up, with 26 chats and 12 memories:
 
 ```sh
-recap-memory brain ask john-doe.json "What is Leo allergic to?"
+recap-memory brain ask john-doe.brain "What is Leo allergic to?"
 ```
 
-**Its limits.** It matches words, so "car" does not find "Volvo". The file is plain text and not encrypted, but only your user can open it. If two agents save at the very same moment, one of the two memories can be lost.
+**Its limits.** It matches words, so "car" does not find "Volvo". The file is not encrypted, but only your user can open it. If two agents save at the very same moment, one of the two memories can be lost.
 
 ## Online, for every app
 
@@ -77,7 +88,7 @@ npx recap-memory connect
 
 It finds Claude Code, Codex, Cursor, VS Code, Gemini CLI, OpenCode, Windsurf and LM Studio on your computer, opens your browser once to sign in, and connects them. Tell one something, and the others know it too.
 
-**From offline to online:** drop your file into [Import](https://recapmemory.com/import). **And back:** `npx recap-memory brain save brain.json`.
+**From offline to online:** drop your file into [Import](https://recapmemory.com/import). **And back:** `npx recap-memory brain save my.brain`.
 
 ## Agents that work on the same project
 
@@ -115,7 +126,20 @@ const { memories } = await memory.search("what can Mia not eat?");
 
 **A model that cannot:** `await memory.prompt("What should I cook?")` returns your question with what is known about you in front of it.
 
-On a server, set `RECAP_KEY` to an access key from AI Connections instead of signing in.
+On a server, set `RECAP_KEY` to an access key from Apps instead of signing in.
+
+## The .brain format in your own program
+
+```js
+import { newBrain, readBrain, writeBrain, fileOf } from "recap-memory/brain";
+
+const brain = readBrain("my.brain");
+brain.memories.push({ content: "Otto has four disks", date: "2026-12-30", by: "me" });
+brain.agents = [...(brain.agents ?? []), { id: "me", type: "person", name: "Sam" }];
+writeBrain("my.brain", brain);
+```
+
+With types for every field. The [format](https://github.com/matthewlutzdev/recap-memory/tree/main/brain-format) is open, and free for any app.
 
 ## Different agents, different brains
 
@@ -127,7 +151,7 @@ npx recap-memory connect cursor --as work
 
 ## Notion, Linear and other services
 
-Connect a service once at [recapmemory.com/services](https://recapmemory.com/services), and your agents can use it too. When you sign in, switch on **Let it use my connected services**. Signed in before version 0.2? Allow it at recapmemory.com under AI Connections. At first, agents can only read there. There are [more than 90 services](https://recapmemory.com/connectors), and Zapier or Make for the rest.
+Connect a service once at [recapmemory.com/services](https://recapmemory.com/services), and your agents can use it too. When you sign in, switch on **Let it use my connected services**. Signed in before version 0.2? Allow it at recapmemory.com under Apps. At first, agents can only read there. There are [more than 90 services](https://recapmemory.com/connectors), and Zapier or Make for the rest.
 
 In your own agent, give the model the tools for it, or call a service yourself:
 
@@ -143,7 +167,7 @@ const { content } = await memory.useService(tools[0].tool, { query: "login bug" 
 ## Good to know
 
 - **After `connect`, the memory is online**, not on your computer: encrypted at recapmemory.com, with the key held by the service, so it is not end-to-end encrypted. What an agent looks up goes to the company behind its model, or stays with you if the model runs at home.
-- **Your sign-in** is in `~/.recap-memory`, in a file only your user can read. It is not written into the settings of any agent. End the access at any time under [AI Connections](https://recapmemory.com/connections).
+- **Your sign-in** is in `~/.recap-memory`, in a file only your user can read. It is not written into the settings of any agent. End the access at any time under [Apps](https://recapmemory.com/connections).
 - **No agent can change or delete a memory.** It can add, and propose changes that you approve.
 - **What it changes on your computer:** one entry called `recapmemory` in the settings of each agent, with a copy of the file from before beside it. `npx recap-memory disconnect` takes it out again.
 - **Limits:** 1 GB is free. Agents that share a sign-in share its limit of 60 requests a minute and 2,000 a day, which you can change.

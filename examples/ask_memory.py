@@ -1,6 +1,6 @@
 """Give any model a memory: look up what matters, then put it in front of the question.
 
-    export RECAP_KEY=...        # AI Connections, Create access key
+    export RECAP_KEY=...        # Apps, Create access key
     python ask_memory.py "What should I cook tonight?"
 
 Needs nothing but Python. Never write the key into a file that you share."""

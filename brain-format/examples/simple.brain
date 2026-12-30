@@ -1,6 +1,6 @@
 {
   "$schema": "https://recapmemory.com/brain.schema.json",
-  "format": "recap.brain/1",
+  "format": "recap.brain/2",
   "memories": [
     "I am allergic to peanuts",
     "We never deploy on Fridays",

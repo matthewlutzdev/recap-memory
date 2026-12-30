@@ -14,9 +14,12 @@ const HELP = `Recap Memory: one memory for the AI agents on your computer.
   npx recap-memory remember "We never deploy on Fridays"
 
   A memory in one file, without an account and without internet:
-  npx recap-memory brain check FILE   Is it a valid brain file, and what is in it
+  npx recap-memory brain check FILE   Is it a valid .brain file, and what is in it
   npx recap-memory brain ask FILE "where do we live?"
   npx recap-memory brain add FILE "We never deploy on Fridays"
+  npx recap-memory brain attach FILE photo.jpg "Our garden gate"     A picture, a document or code
+  npx recap-memory brain unpack FILE FOLDER   Take the pictures and files out
+  npx recap-memory brain convert OLD NEW      From .json to .brain
   npx recap-memory brain mcp FILE     A local MCP server for any agent. --read-only: it cannot add
   npx recap-memory brain speed       How fast the search is on this computer
   npx recap-memory brain save FILE    Your online memories as a file (needs the sign-in)
@@ -96,18 +99,22 @@ async function brain([how, file, ...more], v) {
     console.log(`${"Memories".padStart(9)}  First search  Every next one`); for (const r of speed()) console.log(`${r.memories.toLocaleString("en").padStart(9)}  ${ms(r.first).padStart(12)}  ${ms(r.after).padStart(14)}`);
     return console.log(`\n${clean(cpus()[0]?.model ?? "This computer").trim()}, Node ${process.versions.node}. Made-up memories, no internet.`);
   }
-  if (!["check", "ask", "add", "mcp", "save"].includes(how) || !file) throw new Wrong("Write: brain check, ask, add, mcp or save, and then the file. Or: brain speed.");
-  if ((how === "ask" || how === "add") && !said) throw new Wrong(`Write something after the file.`);
-  const { FORMAT, addTo, readBrain, searchBrain, serveBrain, store } = await import("../lib/brain.js");
+  if (!["check", "ask", "add", "attach", "unpack", "convert", "mcp", "save"].includes(how) || !file) throw new Wrong("Write: brain check, ask, add, attach, unpack, convert, mcp or save, and then the file. Or: brain speed.");
+  if (["ask", "add", "attach", "unpack", "convert"].includes(how) && !said) throw new Wrong(`Write something after the file.`);
+  const { FORMAT, addTo, attach, newBrain, readBrain, searchBrain, serveBrain, store, unpack } = await import("../lib/brain.js");
   if (how === "mcp") return serveBrain(file, { readOnly: v["read-only"] });
   if (how === "add") return err(addTo(file, said) ? "Remembered." : "That was in it already.");
-  if (how === "ask") { console.log(searchBrain(readBrain(file), said).map((m) => `- ${clean(m.text)}  (${[m.date, m.chat !== undefined && `${m.who === "user" ? "you" : "AI"}, in “${clean(m.chat)}”`].filter(Boolean).join(", ") || "memory"})`).join("\n") || "Nothing about this."); return; }
-  if (how === "check") { const b = readBrain(file), chats = b.conversations ?? []; return console.log(`Valid. ${b.memories.length} memories and ${chats.length} chats with ${chats.reduce((n, c) => n + (c.messages?.length ?? 0), 0)} messages.`); }
-  const { existsSync } = await import("node:fs"); if (existsSync(file) && !v.yes) throw new Wrong(`${file} exists. Choose another name, or add --yes to replace it.`);
+  if (how === "attach") return err(({ code: "The code is in it now.", file: "It is in the brain now." })[attach(file, more[0], more.slice(1).join(" "))] ?? "That was in it already.");
+  if (how === "unpack") { const names = unpack(file, more[0]); return err(names.length ? `Wrote ${names.map(clean).join(", ")} to ${more[0]}.` : "There are no pictures or files in it."); }
+  if (how === "ask") { console.log(searchBrain(readBrain(file), said).map((m) => `- ${clean(m.text)}  (${[m.date, m.chat !== undefined && `${m.who === "user" ? "you" : clean(m.model || "AI")}, in “${clean(m.chat)}”`, m.file && clean(m.file)].filter(Boolean).join(", ") || "memory"})`).join("\n") || "Nothing about this."); return; }
+  if (how === "check") { const b = readBrain(file), chats = b.conversations ?? []; return console.log(`Valid. ${b.memories.length} memories and ${chats.length} chats with ${chats.reduce((n, c) => n + (c.messages?.length ?? 0), 0)} messages.${b.files?.length ? ` ${b.files.length} file${b.files.length === 1 ? "" : "s"} beside them.` : ""}`); }
+  const { existsSync } = await import("node:fs");
+  if (how === "convert") { if (existsSync(more[0]) && !v.yes) throw new Wrong(`${more[0]} exists. Choose another name, or add --yes to replace it.`); const b = readBrain(file); b.format = FORMAT; store(more[0], b); return err(`Wrote ${more[0]}.`); }
+  if (existsSync(file) && !v.yes) throw new Wrong(`${file} exists. Choose another name, or add --yes to replace it.`);
   const { RecapMemory } = await import("../lib/client.js"), me = new RecapMemory({ profile: v.as }), all = new Map();
   for (let offset = 0; offset !== null;) { const r = await me.list({ limit: 100, offset, sort: "oldest", include_outdated: true }); for (const m of r.memories) all.set(m.id, m); offset = r.next_offset ?? null; }
-  store(file, { $schema: "https://recapmemory.com/brain.schema.json", format: FORMAT, made_by: "recap-memory", exported_at: new Date().toISOString(), memories: [...all.values()].map((m) => Object.fromEntries(["id", "content", "kind", "topic", "tags", "brain", "project", "status", "date", "valid_to"].filter((k) => m[k] != null && m[k] !== "" && !(Array.isArray(m[k]) && !m[k].length)).map((k) => [k, m[k]]))) });
-  err(`Saved ${all.size} memories in ${file}. The file is not encrypted, so keep it private. For your chats as well, open recapmemory.com/security.`);
+  store(file, { ...newBrain(), created_at: undefined, exported_at: new Date().toISOString(), memories: [...all.values()].map((m) => Object.fromEntries(["id", "content", "kind", "topic", "tags", "brain", "project", "status", "date", "valid_to"].filter((k) => m[k] != null && m[k] !== "" && !(Array.isArray(m[k]) && !m[k].length)).map((k) => [k, m[k]]))) });
+  err(`Saved ${all.size} memories in ${file}. The file is not encrypted, so keep it private. For your chats as well, open recapmemory.com/export.`);
 }
 
 /** Reads one line without showing it, or from a pipe. */
