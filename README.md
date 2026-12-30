@@ -5,9 +5,9 @@
 # Recap Memory
 
 **One memory for every AI you use.**<br>
-Tell something to one assistant, and the others know it too.
+Online for all your apps, or offline in one file for your home lab.
 
-[**Start free at recapmemory.com**](https://recapmemory.com) &nbsp;·&nbsp; [Guides](https://recapmemory.com/guides) &nbsp;·&nbsp; [Documentation](https://recapmemory.com/docs) &nbsp;·&nbsp; [Pricing](https://recapmemory.com/pricing) &nbsp;·&nbsp; [Privacy](https://recapmemory.com/privacy) &nbsp;·&nbsp; [Contact](https://recapmemory.com/contact)
+[**Start free at recapmemory.com**](https://recapmemory.com) &nbsp;·&nbsp; [Home lab](https://recapmemory.com/home-lab) &nbsp;·&nbsp; [Guides](https://recapmemory.com/guides) &nbsp;·&nbsp; [Documentation](https://recapmemory.com/docs) &nbsp;·&nbsp; [Pricing](https://recapmemory.com/pricing) &nbsp;·&nbsp; [Privacy](https://recapmemory.com/privacy) &nbsp;·&nbsp; [Contact](https://recapmemory.com/contact)
 
 </div>
 
@@ -19,6 +19,49 @@ Recap Memory sits between them. You connect each app once, and from then on they
 
 <img src="pictures/example.webp" width="100%" alt="An example: on Monday you tell one assistant that you are allergic to peanuts and cook for two. On Thursday you ask another one what is for dinner, and it suggests sesame noodles for two without peanuts.">
 <p align="center"><sub>An example of how it works.</sub></p>
+
+## In numbers
+
+| | |
+|---|---|
+| **$0** | for 1 GB online, with every feature and no card |
+| **90+** | services your AI can use through it, such as Notion and Linear |
+| **8** | local agents connected with one command |
+| **0** | accounts, keys or internet needed for the [offline version](#offline-for-home-labs) |
+| **30 ms** | to search 100,000 memories offline, once the file is loaded ([how it was measured](package#the-numbers)) |
+| **0** | other packages that the offline version installs |
+
+### What memory costs elsewhere
+
+| | Free | First paid plan, a month |
+|---|---|---|
+| **Recap Memory** | 1 GB, no monthly limit on searches | **$1.99** for 10 GB |
+| [Supermemory](https://supermemory.ai/pricing) | $5 of credits a month | $19 |
+| [Mem0](https://docs.mem0.ai/platform/pricing) | 10,000 adds and 1,000 retrievals a month for 30 days, then with your own AI key | By use, or a contract |
+| [Zep](https://www.getzep.com/pricing) | 10,000 credits a month | $125 for 50,000 credits, billed monthly |
+
+<sub>Read on their pages in December 2026. They mostly sell to developers who build memory into a product, and we make it for people, so the plans do not hold the same things.</sub>
+
+## Offline, for home labs
+
+No account, no cloud, nothing to pay. The memory is one JSON file on your disk, with a local MCP server for LM Studio, Claude Code or any other agent.
+
+```sh
+npm install -g https://recapmemory.com/downloads/recap-memory.tgz
+
+recap-memory brain add brain.json "The NAS is called Otto"
+recap-memory brain ask brain.json "what is the NAS called"
+recap-memory brain mcp brain.json      # a local MCP server
+recap-memory brain speed               # measure it on your own machine
+```
+
+| Memories in the file | First search | Every next one |
+|--:|--:|--:|
+| 1,000 | 8 ms | 0.5 ms |
+| 10,000 | 59 ms | 2.4 ms |
+| 100,000 | 399 ms | 30 ms |
+
+Pull the network cable, and it still works. It matches words and not meaning, which the online memory does as well. [Everything about it](package), and its [open file format](brain-format).
 
 ## Connect it in a minute
 
@@ -128,7 +171,7 @@ More in [Is AI memory private?](https://recapmemory.com/guides/ai-memory-privacy
 
 ## What is in this repository
 
-Guides, examples, pictures, and [`server.json`](server.json) for the official MCP registry. The service itself runs at [recapmemory.com](https://recapmemory.com), and its source code is not public. Ideas and corrections to the guides are welcome as an issue. For anything about your account, use the [contact page](https://recapmemory.com/contact), because everybody can read what is written here.
+The open source [package](package) with the offline version, the [file format](brain-format), plugins, guides, examples, pictures, and [`server.json`](server.json) for the official MCP registry. The service itself runs at [recapmemory.com](https://recapmemory.com), and its source code is not public. Ideas and corrections to the guides are welcome as an issue. For anything about your account, use the [contact page](https://recapmemory.com/contact), because everybody can read what is written here.
 
 <div align="center"><br>
 

@@ -18,6 +18,7 @@ const HELP = `Recap Memory: one memory for the AI agents on your computer.
   npx recap-memory brain ask FILE "where do we live?"
   npx recap-memory brain add FILE "We never deploy on Fridays"
   npx recap-memory brain mcp FILE     A local MCP server for any agent. --read-only: it cannot add
+  npx recap-memory brain speed       How fast the search is on this computer
   npx recap-memory brain save FILE    Your online memories as a file (needs the sign-in)
 
   npx recap-memory login              Only sign in
@@ -90,7 +91,12 @@ async function main() {
 
 async function brain([how, file, ...more], v) {
   const said = more.join(" ").trim();
-  if (!["check", "ask", "add", "mcp", "save"].includes(how) || !file) throw new Wrong("Write: brain check, ask, add, mcp or save, and then the file.");
+  if (how === "speed") {
+    const { speed } = await import("../lib/brain.js"), { cpus } = await import("node:os"), ms = (x) => `${x < 10 ? x.toFixed(1) : Math.round(x)} ms`.padStart(10);
+    console.log(`${"Memories".padStart(9)}  First search  Every next one`); for (const r of speed()) console.log(`${r.memories.toLocaleString("en").padStart(9)}  ${ms(r.first).padStart(12)}  ${ms(r.after).padStart(14)}`);
+    return console.log(`\n${clean(cpus()[0]?.model ?? "This computer").trim()}, Node ${process.versions.node}. Made-up memories, no internet.`);
+  }
+  if (!["check", "ask", "add", "mcp", "save"].includes(how) || !file) throw new Wrong("Write: brain check, ask, add, mcp or save, and then the file. Or: brain speed.");
   if ((how === "ask" || how === "add") && !said) throw new Wrong(`Write something after the file.`);
   const { FORMAT, addTo, readBrain, searchBrain, serveBrain, store } = await import("../lib/brain.js");
   if (how === "mcp") return serveBrain(file, { readOnly: v["read-only"] });

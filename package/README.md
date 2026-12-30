@@ -1,14 +1,81 @@
 # recap-memory
 
-**One memory for the AI agents on your computer.** Tell Claude Code something, and Codex, Cursor and your own Ollama script know it too.
+**A memory for your AI. Offline in one file, or online for every app you use.**
+
+| | Offline | Online |
+|---|---|---|
+| **Good for** | Home labs, local models, private machines | The same memory in Claude, ChatGPT, your phone and your computer |
+| **Where it lives** | One JSON file on your disk | Encrypted at [recapmemory.com](https://recapmemory.com). We hold the key |
+| **Internet** | Only to install it | Yes |
+| **Account** | None | Free for 1 GB, no card |
+| **Search** | Matches words | Matches words and meaning |
+| **Start** | `npx recap-memory brain add brain.json "..."` | `npx recap-memory connect` |
+
+You can move between the two at any time, in both directions.
+
+## The numbers
+
+| | |
+|---|---|
+| Size of the download | about 23 kB |
+| Other packages it installs | 0 |
+| Accounts, keys or models needed offline | 0 |
+| Agents it connects with one command | 8 |
+
+How long the offline search takes:
+
+| Memories in the file | First search | Every next one |
+|--:|--:|--:|
+| 1,000 | 8 ms | 0.5 ms |
+| 10,000 | 59 ms | 2.4 ms |
+| 100,000 | 399 ms | 30 ms |
+
+Measured on a cloud server (Intel Xeon, 2.60 GHz, Node 22) with made-up memories of about 15 words. The middle one of three runs. This is the search alone, inside a running MCP server: reading a large file the first time, and starting Node for a single command, come on top. Do not believe us, measure yours:
+
+```sh
+npx recap-memory brain speed
+```
+
+## Offline, for home labs
+
+From version 0.3. Needs Node 20 or later.
+
+```sh
+npm install -g recap-memory
+
+recap-memory brain add brain.json "The NAS is called Otto"
+recap-memory brain ask brain.json "what is the NAS called"
+```
+
+**Give it to your AI.** `brain mcp` is a local MCP server for LM Studio, Claude Code, Cursor and any other agent that can start a program:
+
+```json
+{ "mcpServers": { "brain": { "command": "recap-memory", "args": ["brain", "mcp", "/home/me/brain.json"] } } }
+```
+
+With a local model, nothing leaves your house. If the agent uses a model online, what it looks up goes to that company.
+
+**Make it yours.** The file is an [open format](https://recapmemory.com/brain-format), and a list of sentences is enough. Fields of your own, such as `x_host`, are kept. Change it by hand while the server runs, and the next search sees it. `brain check brain.json` says in plain words what is wrong with it.
+
+**Look, but do not write.** Add `--read-only` after the file.
+
+**Try it with a whole life.** [John Doe](https://recapmemory.com/downloads/john-doe.json) is made up, with 26 chats and 12 memories:
+
+```sh
+recap-memory brain ask john-doe.json "What is Leo allergic to?"
+```
+
+**Its limits.** It matches words, so "car" does not find "Volvo". The file is plain text and not encrypted, but only your user can open it. If two agents save at the very same moment, one of the two memories can be lost.
+
+## Online, for every app
 
 ```sh
 npx recap-memory connect
 ```
 
-It finds the agents on your computer, opens your browser once to sign in, and connects them. You need a free account at [recapmemory.com](https://recapmemory.com).
+It finds Claude Code, Codex, Cursor, VS Code, Gemini CLI, OpenCode, Windsurf and LM Studio on your computer, opens your browser once to sign in, and connects them. Tell one something, and the others know it too.
 
-Works with Claude Code, Codex, Cursor, VS Code, Gemini CLI, OpenCode, Windsurf and LM Studio. Needs Node 20 or later, and installs nothing else.
+**From offline to online:** drop your file into [Import](https://recapmemory.com/import). **And back:** `npx recap-memory brain save brain.json`.
 
 ## Agents that work on the same project
 
@@ -26,26 +93,6 @@ npx recap-memory remember "We never deploy on Fridays"
 npx recap-memory ask "when can I deploy?"
 npx recap-memory status
 ```
-
-## A memory in one file, for home labs
-
-From version 0.3. No account and no internet. The memory is an [open JSON file](https://recapmemory.com/brain-format) on your disk.
-
-```sh
-npx recap-memory brain add brain.json "The NAS is called Otto"
-npx recap-memory brain ask brain.json "what is the NAS called"
-npx recap-memory brain check brain.json
-```
-
-`brain mcp` makes it a local MCP server for any agent that can start a program:
-
-```json
-{ "mcpServers": { "brain": { "command": "npx", "args": ["-y", "recap-memory", "brain", "mcp", "/home/me/brain.json"] } } }
-```
-
-Add `--read-only` if the agent may look but not write. Fields of your own, such as `x_host`, are kept. The search here matches words. The online memory also matches meaning.
-
-`npx recap-memory brain save brain.json` takes your online memories out as such a file. To bring one in, drop it into [Import](https://recapmemory.com/import).
 
 ## In your own agent
 
@@ -93,7 +140,7 @@ const { content } = await memory.useService(tools[0].tool, { query: "login bug" 
 
 ## Good to know
 
-- **The memory is online**, not on your computer: encrypted at recapmemory.com, with the key held by the service, so it is not end-to-end encrypted. What an agent looks up goes to the company behind its model, or stays with you if the model runs at home.
+- **After `connect`, the memory is online**, not on your computer: encrypted at recapmemory.com, with the key held by the service, so it is not end-to-end encrypted. What an agent looks up goes to the company behind its model, or stays with you if the model runs at home.
 - **Your sign-in** is in `~/.recap-memory`, in a file only your user can read. It is not written into the settings of any agent. End the access at any time under [AI Connections](https://recapmemory.com/connections).
 - **No agent can change or delete a memory.** It can add, and propose changes that you approve.
 - **What it changes on your computer:** one entry called `recapmemory` in the settings of each agent, with a copy of the file from before beside it. `npx recap-memory disconnect` takes it out again.

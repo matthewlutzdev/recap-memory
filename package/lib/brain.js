@@ -33,14 +33,36 @@ export function problems(b) {
 const day = (d) => text(d) ? d.slice(0, 10) : "";
 const over = (m) => typeof m === "object" && (m.status === "outdated" || (text(m.valid_to) && Date.parse(m.valid_to) < Date.now()));
 
+const INDEX = new WeakMap();
+/** Every memory and message with its words counted. Done once for as long as the same file is in use. */
+function index(b) {
+  if (INDEX.has(b)) return INDEX.get(b);
+  const all = [...b.memories.map((m) => typeof m === "string" ? { it: { text: m } } : { it: { text: m.content, date: day(m.date) }, raw: m, also: [m.topic, ...(Array.isArray(m.tags) ? m.tags : [])].join(" ") }),
+    ...(b.conversations ?? []).flatMap((c) => (c.messages ?? []).map((m) => ({ it: { text: m.text, who: m.role, date: day(m.at) || day(c.date), chat: c.title ?? "" }, chat: true, also: c.title ?? "" })))];
+  for (const d of all) { const w = [...words(d.it.text), ...words(d.also ?? "")]; d.long = w.length; d.n = new Map(); for (const x of w) d.n.set(x, (d.n.get(x) ?? 0) + 1); }
+  INDEX.set(b, all); return all;
+}
+
 /** Everything in it that can be found, best first. Words only (BM25): no model, no internet. */
 export function searchBrain(b, question, { limit = 8, chats = true, outdated = false } = {}) {
-  const all = [...b.memories.map((m) => typeof m === "string" ? { text: m } : { text: m.content, date: day(m.date), ...(over(m) && { outdated: true }), also: [m.topic, ...(Array.isArray(m.tags) ? m.tags : [])].join(" ") }).filter((m) => outdated || !m.outdated),
-    ...(chats ? (b.conversations ?? []).flatMap((c) => (c.messages ?? []).map((m) => ({ text: m.text, who: m.role, date: day(m.at) || day(c.date), chat: c.title ?? "", also: c.title ?? "" }))) : [])];
-  const ask = [...new Set(words(question))], docs = all.map((d) => [...words(d.text), ...words(d.also ?? "")]), mean = docs.reduce((n, d) => n + d.length, 0) / (docs.length || 1) || 1;
-  const rare = new Map(ask.map((w) => { const n = docs.filter((d) => d.includes(w)).length; return [w, Math.log(1 + (docs.length - n + .5) / (n + .5))]; }));
-  return all.map((d, i) => ({ ...d, score: ask.reduce((s, w) => { const n = docs[i].filter((x) => x === w).length; return s + (n ? rare.get(w) * n * 2.2 / (n + 1.2 * (.25 + .75 * docs[i].length / mean)) : 0); }, 0) * (d.who === "assistant" ? .7 : 1) }))
-    .filter((d) => d.score > 0).sort((x, y) => y.score - x.score).slice(0, limit).map(({ also, score, ...d }) => d);
+  const docs = index(b).filter((d) => d.chat ? chats : outdated || !d.raw || !over(d.raw)), ask = [...new Set(words(question))], mean = docs.reduce((n, d) => n + d.long, 0) / (docs.length || 1) || 1;
+  const rare = ask.map((w) => { let n = 0; for (const d of docs) if (d.n.has(w)) n++; return [w, Math.log(1 + (docs.length - n + .5) / (n + .5))]; }), found = [];
+  for (const d of docs) {
+    let score = 0; for (const [w, r] of rare) { const n = d.n.get(w); if (n) score += r * n * 2.2 / (n + 1.2 * (.25 + .75 * d.long / mean)); }
+    if (score > 0) found.push({ d, score: score * (d.it.who === "assistant" ? .7 : 1) });
+  }
+  return found.sort((x, y) => y.score - x.score).slice(0, limit).map(({ d }) => ({ ...d.it, ...(d.raw && over(d.raw) && { outdated: true }) }));
+}
+
+/** How fast the search is on this computer, with made-up memories. One of them is the answer, and it has to come first. */
+export function speed(sizes = [1000, 10000, 100000]) {
+  const things = "garden server backup router camera kitchen boiler invoice school bicycle printer window battery sensor heating folder switch cable".split(" "); let seed = 7;
+  const word = () => things[(seed = seed * 16807 % 2147483647) % things.length] + (seed = seed * 16807 % 2147483647) % 400, middle = (l) => l.sort((x, y) => x - y)[l.length >> 1];
+  return sizes.map((n) => {
+    const memories = Array.from({ length: n }, (_, i) => ({ content: `Note ${i}: the ${word()} near the ${word()} uses ${word()} and ${word()}.`, date: "2026-01-01" })); memories[n >> 1].content = "The NAS is called Otto";
+    const b = { format: FORMAT, memories }, times = [], ask = () => { const at = performance.now(), [first] = searchBrain(b, "What is the NAS called?"); if (first?.text !== "The NAS is called Otto") throw new Error("The search did not find the right memory."); return performance.now() - at; };
+    const first = ask(); for (let i = 0; i < 21; i++) times.push(ask()); return { memories: n, first, after: middle(times) };
+  });
 }
 
 /** Adds a memory and keeps every field that was there, also the ones we do not know. */
@@ -61,10 +83,12 @@ const TOOLS = [
 /** A small MCP server over standard input and output that uses only this file. Nothing goes to the internet. */
 export async function serveBrain(path, { input = process.stdin, output = process.stdout, readOnly = false } = {}) {
   if (existsSync(path)) readBrain(path); else if (readOnly) throw new Error(`There is no file called ${path}.`);
+  let kept = null;           // read again only when somebody changed the file
+  const now = () => { const { mtimeMs, size, ino } = statSync(path), mark = `${mtimeMs} ${size} ${ino}`; if (kept?.mark !== mark) kept = { mark, b: readBrain(path) }; return kept.b; };
   const say = (m) => output.write(JSON.stringify(m) + "\n"), tools = readOnly ? TOOLS.slice(0, 1) : TOOLS;
   const use = (name, a) => {
     if (!tools.some((t) => t.name === name)) throw new Error("There is no such tool.");
-    if (name === "search_memory") { if (!text(a?.query)) throw new Error("query is missing."); return { note: NOTE, found: existsSync(path) ? searchBrain(readBrain(path), a.query, { limit: Math.min(50, Math.max(1, Number(a.limit) || 10)), outdated: true }) : [] }; }
+    if (name === "search_memory") { if (!text(a?.query)) throw new Error("query is missing."); return { note: NOTE, found: existsSync(path) ? searchBrain(now(), a.query, { limit: Math.min(50, Math.max(1, Number(a.limit) || 10)), outdated: true }) : [] }; }
     if (!text(a?.content) || a.content.length > 8000) throw new Error("content is missing or too long."); return { saved: addTo(path, a.content) };
   };
   for await (const line of createInterface({ input, crlfDelay: Infinity })) {

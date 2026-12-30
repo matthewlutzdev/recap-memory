@@ -135,6 +135,18 @@ test("a brain file works alone, without a sign-in", async () => {
   assert.equal(seen.length, 0);           // none of it went anywhere
 });
 
+test("the local server notices a file that was changed by hand, and marks what is over", async () => {
+  const f = join(home, "live.json"), put = (...memories) => writeFileSync(f, JSON.stringify({ format: "recap.brain/1", memories })); put("The router is upstairs");
+  const child = spawn(process.execPath, [BIN, "brain", "mcp", f]), lines = []; let ready; child.stdout.on("data", (d) => { lines.push(String(d)); ready?.(); });
+  const ask = (id) => new Promise((ok) => { ready = () => ok(lines.pop()); child.stdin.write(JSON.stringify({ jsonrpc: "2.0", id, method: "tools/call", params: { name: "search_memory", arguments: { query: "router" } } }) + "\n"); });
+  try {
+    assert.match(await ask(1), /upstairs/); assert.match(await ask(2), /upstairs/);
+    put("The router is in the cellar now", { content: "The router is in the attic", valid_to: "2020-01-01" }); const now = await ask(3); assert.match(now, /cellar/); assert.doesNotMatch(now, /upstairs/); assert.match(now, /attic[^}]*outdated/);
+  } finally { child.kill(); }
+});
+
+test("measures its own speed", async () => { const r = await run(["brain", "speed"]); assert.equal(r.code, 0); assert.match(r.out, /100,000/); assert.match(r.out, /no internet/); });
+
 test("saves the online memories as a brain file, page by page", async () => {
   const f = join(home, "all.json"), env = { RECAP_KEY: KEY };
   next = [[200, { memories: [{ id: "a", content: "One", kind: "goal", tags: [], brain: "Home", project: null }], next_offset: 1 }], [200, { memories: [{ id: "b", content: "Two" }], next_offset: null }]];
