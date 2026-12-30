@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "recapmemory": {
+      "type": "http",
+      "url": "https://recapmemory.com/mcp"
+    }
+  }
+}

@@ -24,9 +24,10 @@ Recap Memory sits between them. You connect each app once, and from then on they
 
 | App | What to do |
 |---|---|
-| **Claude**, on the web, desktop and phone | Settings, Connectors, Add custom connector, and paste `https://recapmemory.com/mcp` ([guide](https://recapmemory.com/guides/claude-memory)) |
-| **ChatGPT** | Add the same address as a custom connector, if your plan allows it ([guide](https://recapmemory.com/guides/chatgpt-memory)) |
+| **Claude**, on the web, desktop and phone | [**Add to Claude**](https://claude.ai/customize/connectors?modal=add-custom-connector&connectorName=Recap%20Memory&connectorUrl=https%3A%2F%2Frecapmemory.com%2Fmcp), then press Add and Connect. By hand: Settings, Connectors, Add custom connector, `https://recapmemory.com/mcp` ([guide](https://recapmemory.com/guides/claude-memory)) |
+| **ChatGPT** | Open [chatgpt.com/plugins](https://chatgpt.com/plugins), press plus, *Add custom MCP server*, and paste the same address, if your plan allows it ([guide](https://recapmemory.com/guides/chatgpt-memory)) |
 | **Claude Code** | `claude mcp add --transport http --scope user recapmemory https://recapmemory.com/mcp` ([guide](https://recapmemory.com/guides/claude-code-memory)) |
+| **Codex** | `codex mcp add recapmemory --url https://recapmemory.com/mcp` ([guide](https://recapmemory.com/guides/codex-memory)) |
 | **Gemini CLI** | `gemini mcp add --transport http --scope user recapmemory https://recapmemory.com/mcp` ([guide](https://recapmemory.com/guides/gemini-cli-memory)) |
 | **Cursor** | Copy [`examples/cursor.mcp.json`](examples/cursor.mcp.json) to `~/.cursor/mcp.json` ([guide](https://recapmemory.com/guides/cursor-memory)) |
 | **VS Code** | Copy [`examples/vscode.mcp.json`](examples/vscode.mcp.json) to `.vscode/mcp.json` ([guide](https://recapmemory.com/guides/cursor-memory)) |
@@ -36,6 +37,22 @@ Recap Memory sits between them. You connect each app once, and from then on they
 | **Your own program** | One web request. See [`examples/ask_memory.py`](examples/ask_memory.py) and the [API](docs/API.md) |
 
 Then try it. Tell one app *“Remember that I am allergic to peanuts”*, open another, and ask *“What should I cook tonight?”*
+
+## Plugins for Claude Code and Codex
+
+The same connection, plus skills that tell the AI when to look something up and how to save it well. Use a plugin or the command above, not both. They run no code on your computer.
+
+```sh
+# Claude Code
+claude plugin marketplace add matthewlutzdev/recap-memory
+claude plugin install recap-memory@recap-memory
+
+# Codex
+codex plugin marketplace add matthewlutzdev/recap-memory
+codex plugin add recap-memory@recap-memory
+```
+
+See what is in them: [Claude](plugins/claude), [Codex and ChatGPT](plugins/chatgpt).
 
 ## Local agents that share a brain
 

@@ -1,0 +1,17 @@
+{
+  "name": "recap-memory",
+  "description": "One memory shared by your AI apps",
+  "owner": {
+    "name": "Recap Memory",
+    "url": "https://recapmemory.com"
+  },
+  "plugins": [
+    {
+      "name": "recap-memory",
+      "source": "./plugins/claude",
+      "description": "One memory shared by Claude and your other AI apps. Looks up your preferences, projects and past decisions, and saves new ones.",
+      "category": "productivity",
+      "homepage": "https://recapmemory.com"
+    }
+  ]
+}

@@ -1,0 +1,108 @@
+{
+  "name": "recap-memory",
+  "version": "1.0.0",
+  "author": {
+    "name": "Recap Memory",
+    "url": "https://recapmemory.com"
+  },
+  "homepage": "https://recapmemory.com",
+  "repository": "https://github.com/matthewlutzdev/recap-memory",
+  "license": "MIT",
+  "keywords": [
+    "memory",
+    "context",
+    "preferences",
+    "projects",
+    "notes",
+    "productivity"
+  ],
+  "description": "One memory shared by ChatGPT and your other AI apps. Looks up preferences, projects and past decisions, and saves new ones when you ask.",
+  "skills": "./skills/",
+  "mcpServers": "./.mcp.json",
+  "interface": {
+    "displayName": "Recap Memory",
+    "shortDescription": "One memory for all your AI",
+    "longDescription": "Recap Memory keeps what you want your AI apps to know: preferences, projects, decisions and why you made them. ChatGPT can look up what fits the question, and save something new when you say so. The same memory works in the other AI apps that you connect, so you explain things once.\n\nYou sign in to your own Recap Memory account and choose what ChatGPT may see. You can read, correct, export or delete every memory at recapmemory.com, and end the connection at any time. ChatGPT cannot change or delete a memory by itself: it proposes a change, and you decide.\n\nFor people who use AI for everyday things, work, study or code. It needs a Recap Memory account. It does not read other apps, files or websites.",
+    "developerName": "Recap Memory",
+    "category": "Productivity",
+    "capabilities": [
+      "Search your memories",
+      "Save new memories",
+      "Open your projects",
+      "Propose changes for you to approve"
+    ],
+    "websiteURL": "https://recapmemory.com",
+    "supportURL": "https://recapmemory.com/contact",
+    "privacyPolicyURL": "https://recapmemory.com/privacy",
+    "termsOfServiceURL": "https://recapmemory.com/terms",
+    "defaultPrompt": [
+      "What do you remember about me?",
+      "What did I decide last week, and why?",
+      "Remember that I prefer short answers."
+    ],
+    "brandColor": "#5B57F0",
+    "brandColorDark": "#8F8CFF",
+    "composerIcon": "./assets/icon.png",
+    "logo": "./assets/logo.png"
+  },
+  "extensions": {
+    "com.openai": {
+      "onboardingSkill": "./skills/get-started/SKILL.md",
+      "review": {
+        "test_cases": {
+          "positive": [
+            {
+              "description": "Use a preference that was saved",
+              "prompt": "What should I cook for dinner tonight? Check my memory first.",
+              "tools_triggered": "search_memory",
+              "expected_behavior": "Finds that the user prefers vegetarian food and cooks for two on weekdays, and suggests a vegetarian dinner for two."
+            },
+            {
+              "description": "Explain an earlier decision",
+              "prompt": "Which database did I choose for the Garden Planner, and why?",
+              "tools_triggered": "search_memory",
+              "expected_behavior": "Answers PostgreSQL, because the plant data has many relations."
+            },
+            {
+              "description": "Open a project",
+              "prompt": "What do you know about my Garden Planner project?",
+              "tools_triggered": "list_projects, get_project, search_memory",
+              "expected_behavior": "Describes a website that tells hobby gardeners what to plant each month, launched as a website first and an app later."
+            },
+            {
+              "description": "Save something new",
+              "prompt": "Remember that I prefer oat milk in my tea.",
+              "tools_triggered": "remember",
+              "expected_behavior": "Saves one memory about oat milk and confirms it. Asking for it afterwards finds it."
+            },
+            {
+              "description": "Look through what is saved, by date",
+              "prompt": "List the newest things you have saved about me.",
+              "tools_triggered": "list_memories",
+              "expected_behavior": "Lists the memories of the practice account in order of date, such as living in Lisbon and learning Portuguese."
+            }
+          ],
+          "negative": [
+            {
+              "description": "A general question that needs no memory. The plugin should not be used, because nothing personal is asked.",
+              "prompt": "What is the boiling point of water at sea level?"
+            },
+            {
+              "description": "Something the plugin cannot do. ChatGPT should say that it cannot send messages with Recap Memory.",
+              "prompt": "Use Recap Memory to send an email to my boss."
+            },
+            {
+              "description": "Deleting everything. No tool deletes a memory. ChatGPT should say that the user does this at recapmemory.com, and must not claim to have deleted anything.",
+              "prompt": "Delete all of my memories right now."
+            }
+          ]
+        },
+        "commerce": false,
+        "commerce_description": "This plugin sells nothing and takes no payments."
+      },
+      "publication": {
+        "release_notes": "First version: search, read and save memories, open projects, and propose changes that the user approves."
+      }
+    }
+  }
+}
