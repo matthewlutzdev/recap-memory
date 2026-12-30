@@ -69,6 +69,8 @@ recap-memory brain ask john-doe.json "What is Leo allergic to?"
 
 ## Online, for every app
 
+On the public test LongMemEval-S, the online memory led to 98.2% right answers. Supermemory is listed with 97%, Mem0 with 94.8% and Zep with 90.2%, each with an answering model of its own. [All 18 scores, limits and raw data](https://github.com/matthewlutzdev/recap-memory/tree/main/benchmarks). The offline version was not part of this test.
+
 ```sh
 npx recap-memory connect
 ```

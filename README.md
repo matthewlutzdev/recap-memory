@@ -7,7 +7,7 @@
 **One memory for every AI you use.**<br>
 Online for all your apps, or offline in one file for your home lab.
 
-[**Start free at recapmemory.com**](https://recapmemory.com) &nbsp;·&nbsp; [Home lab](https://recapmemory.com/home-lab) &nbsp;·&nbsp; [Guides](https://recapmemory.com/guides) &nbsp;·&nbsp; [Documentation](https://recapmemory.com/docs) &nbsp;·&nbsp; [Pricing](https://recapmemory.com/pricing) &nbsp;·&nbsp; [Privacy](https://recapmemory.com/privacy) &nbsp;·&nbsp; [Contact](https://recapmemory.com/contact)
+[**Start free at recapmemory.com**](https://recapmemory.com) &nbsp;·&nbsp; [Benchmarks](https://recapmemory.com/benchmarks) &nbsp;·&nbsp; [Home lab](https://recapmemory.com/home-lab) &nbsp;·&nbsp; [Guides](https://recapmemory.com/guides) &nbsp;·&nbsp; [Documentation](https://recapmemory.com/docs) &nbsp;·&nbsp; [Pricing](https://recapmemory.com/pricing) &nbsp;·&nbsp; [Privacy](https://recapmemory.com/privacy) &nbsp;·&nbsp; [Contact](https://recapmemory.com/contact)
 
 </div>
 
@@ -19,6 +19,20 @@ Recap Memory sits between them. You connect each app once, and from then on they
 
 <img src="pictures/example.webp" width="100%" alt="An example: on Monday you tell one assistant that you are allergic to peanuts and cook for two. On Thursday you ask another one what is for dinner, and it suggests sesame noodles for two without peanuts.">
 <p align="center"><sub>An example of how it works.</sub></p>
+
+## It remembers more, and costs less
+
+500 questions about old chats, from the public test LongMemEval-S:
+
+```
+Recap Memory  █████████████████████████ 98.2%
+Supermemory   ████████████████████████  97.0%
+Mem0          ████████████████████████  94.8%
+Zep           ███████████████████████   90.2%
+Letta         ███████████████████       77.7%
+```
+
+The best score each one publishes or is credited with. Each used its own answering model, so small gaps mean little. [All 18 memories, sources, limits and the raw data](benchmarks), or [with pictures and proof for every answer](https://recapmemory.com/benchmarks).
 
 ## In numbers
 
@@ -171,7 +185,7 @@ More in [Is AI memory private?](https://recapmemory.com/guides/ai-memory-privacy
 
 ## What is in this repository
 
-The open source [package](package) with the offline version, the [file format](brain-format), plugins, guides, examples, pictures, and [`server.json`](server.json) for the official MCP registry. The service itself runs at [recapmemory.com](https://recapmemory.com), and its source code is not public. Ideas and corrections to the guides are welcome as an issue. For anything about your account, use the [contact page](https://recapmemory.com/contact), because everybody can read what is written here.
+The [benchmark data](benchmarks), the open source [package](package) with the offline version, the [file format](brain-format), plugins, guides, examples, pictures, and [`server.json`](server.json) for the official MCP registry. The service itself runs at [recapmemory.com](https://recapmemory.com), and its source code is not public. Ideas and corrections to the guides are welcome as an issue. For anything about your account, use the [contact page](https://recapmemory.com/contact), because everybody can read what is written here.
 
 <div align="center"><br>
 
