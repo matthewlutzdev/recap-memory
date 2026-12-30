@@ -61,7 +61,7 @@ The best score each one publishes or is credited with. Each used its own answeri
 No account, no cloud, nothing to pay. The memory is one JSON file on your disk, with a local MCP server for LM Studio, Claude Code or any other agent.
 
 ```sh
-npm install -g https://recapmemory.com/downloads/recap-memory.tgz
+npm install -g recap-memory
 
 recap-memory brain add brain.json "The NAS is called Otto"
 recap-memory brain ask brain.json "what is the NAS called"
@@ -136,16 +136,20 @@ This is new. [How it works, and its limits](https://recapmemory.com/guides/conne
 
 ## See what it knows
 
-<img src="pictures/home.webp" width="100%" alt="The overview: how many things are remembered, a chart of how that grew, and the topics it is about">
+Your brain starts as one dot. Everything you tell it makes it grow, until each part of your life has its own colour. [Take a closer look](https://recapmemory.com/closer-look).
+
+<img src="pictures/growing.webp" width="100%" alt="A brain that grows: first one glowing dot, then a few lines between dots, then a whole brain made of coloured particles">
+
+<img src="pictures/home.webp" width="100%" alt="The overview: a chart of how what it remembers grew, and the topics it is about">
 
 <table>
 <tr>
-<td width="50%"><img src="pictures/graph.webp" alt="The knowledge graph: topics as coloured dots, with memories and chats around them"><br><b>A graph of everything.</b> Watch topics, people and projects connect.</td>
+<td width="50%"><img src="pictures/graph.webp" alt="The knowledge graph as a galaxy: topics are bright stars, with memories and chats around them"><br><b>A graph of everything.</b> Watch topics, people and projects connect.</td>
 <td width="50%"><img src="pictures/chats.webp" alt="A list of imported chats, each with its topic and a summary"><br><b>Your old chats, sorted.</b> Import ChatGPT and Claude exports. Every chat gets a topic and a summary, and is kept word for word.</td>
 </tr>
 <tr>
-<td width="50%"><img src="pictures/brains.webp" alt="A brain made of particles in the colours of its topics"><br><b>A brain for each part of life.</b> Keep work and family apart, and choose which app may look into which.</td>
-<td width="50%"><img src="pictures/connections.webp" alt="The list of AI apps, two of them connected"><br><b>You decide who sees what.</b> Every app has its own access, and you can end it at any time.</td>
+<td width="50%"><img src="pictures/brains.webp" alt="Three brains made of coloured particles, floating in space, with streams of light between them"><br><b>A brain for each part of life.</b> Keep work and family apart, and choose which app may look into which.</td>
+<td width="50%"><img src="pictures/connections.webp" alt="The list of AI apps, three of them connected"><br><b>You decide who sees what.</b> Every app has its own access, and you can end it at any time.</td>
 </tr>
 </table>
 <p align="center"><sub>Pictures of the real product, filled with made-up data.</sub></p>
