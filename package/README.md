@@ -56,6 +56,10 @@ When you sign in, you choose which brains the agents may see. To give one agent 
 npx recap-memory connect cursor --as work
 ```
 
+## Notion, Linear and other services
+
+Connect a service once at [recapmemory.com/services](https://recapmemory.com/services), and your agents can use it too. When you sign in, switch on **Let it use my connected services**. Signed in before version 0.2? Allow it at recapmemory.com under AI Connections. At first, agents can only read there.
+
 ## Good to know
 
 - **The memory is online**, not on your computer: encrypted at recapmemory.com, with the key held by the service, so it is not end-to-end encrypted. What an agent looks up goes to the company behind its model, or stays with you if the model runs at home.

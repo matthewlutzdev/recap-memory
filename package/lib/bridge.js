@@ -4,7 +4,7 @@ import { savedKey } from "./keys.js";
 
 /** Speaks MCP with an agent over standard input and output, and passes everything on to Recap Memory with your sign-in. The agent never sees the key. */
 export async function bridge({ profile, input = process.stdin, output = process.stdout } = {}) {
-  let session = "", version = "";
+  let session = "", version = "", path = "/all";       // the memory, and the services you connected if you allowed them. A server without them only has /mcp
   const say = (m) => output.write(JSON.stringify(m) + "\n");
   const who = () => {           // read again each time, so that a new sign-in counts at once
     const saved = process.env.RECAP_KEY ? null : savedKey(profile), key = process.env.RECAP_KEY || saved?.key;
@@ -15,7 +15,9 @@ export async function bridge({ profile, input = process.stdin, output = process.
     try {
       const me = who();
       if (!me) return no("Recap Memory is not signed in. Run in a terminal: npx recap-memory login");
-      const r = await fetch(`${me.site}/mcp`, { method: "POST", redirect: "error", signal: AbortSignal.timeout(60000), body: JSON.stringify(m), headers: { Authorization: `Bearer ${me.key}`, "Content-Type": "application/json", Accept: "application/json, text/event-stream", ...(version && m.method !== "initialize" && { "MCP-Protocol-Version": version }), ...(session && { "Mcp-Session-Id": session }) } });
+      const send = () => fetch(me.site + path, { method: "POST", redirect: "error", signal: AbortSignal.timeout(60000), body: JSON.stringify(m), headers: { Authorization: `Bearer ${me.key}`, "Content-Type": "application/json", Accept: "application/json, text/event-stream", ...(version && m.method !== "initialize" && { "MCP-Protocol-Version": version }), ...(session && { "Mcp-Session-Id": session }) } });
+      let r = await send();
+      if (path === "/all" && (r.status === 404 || r.status === 405)) { await r.body?.cancel(); path = "/mcp"; r = await send(); }
       if (r.status === 401) { await r.body?.cancel(); return no("The sign-in for Recap Memory has ended. Run in a terminal: npx recap-memory login"); }
       if (r.status === 429) { await r.body?.cancel(); return no(`Too many requests to Recap Memory. Try again in ${Number(r.headers.get("retry-after")) || 60} seconds.`); }
       session = r.headers.get("mcp-session-id") || session;

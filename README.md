@@ -45,6 +45,20 @@ npx recap-memory connect
 
 It finds Claude Code, Codex, Cursor, VS Code, Gemini CLI, OpenCode, Windsurf and LM Studio on your computer, signs in once and connects them. Run `npx recap-memory init` in a project, and its agents look into the shared memory before they start and write down what they decide. For your own agents, with Ollama or anything else, there is a small JavaScript library in the same [package](package).
 
+## Connect Notion, Linear and more, once
+
+Connect a service at [recapmemory.com/services](https://recapmemory.com/services), and add this address to your AI app instead of the first one. It has your memory and your services:
+
+```
+https://recapmemory.com/all
+```
+
+- Notion, Linear, Todoist, Jira and Confluence, ClickUp, monday.com, Airtable, Canva, Miro, WordPress.com, Webflow, Wix, Sentry, Supabase, Neon, Cloudflare and DeepWiki.
+- An app uses them only if you allow it, and only on the side they belong to: work services stay out of reach of your home AI.
+- At first, only reading is on. You switch on each other tool yourself.
+
+This is new. [How it works, and its limits](https://recapmemory.com/guides/connect-notion-linear-to-every-ai).
+
 ## See what it knows
 
 <img src="pictures/home.webp" width="100%" alt="The overview: how many things are remembered, a chart of how that grew, and the topics it is about">
@@ -77,6 +91,7 @@ The honest version:
 - **We hold that key**, because you sign in without a password. A stolen disk is useless, but whoever runs the service could technically open an account. We do not, unless you ask or the law forces us.
 - What a connected app looks up goes to the company behind that app.
 - No app can change or delete a memory. It can only suggest, and you decide.
+- The key to a service you connect is in your encrypted file, goes only to that service, and is shown to nobody. A page an AI reads there can hold hidden instructions, so be careful with tools that send or delete.
 - Turn on two-step sign-in, with your face, a fingerprint, an app or a security key.
 
 More in [Is AI memory private?](https://recapmemory.com/guides/ai-memory-privacy) Found a security problem? Please read [SECURITY.md](SECURITY.md).

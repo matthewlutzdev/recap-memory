@@ -24,7 +24,8 @@ before(async () => {           // a small stand-in for recapmemory.com
     if (u.pathname === "/oauth/token") { const f = new URLSearchParams(text); return createHash("sha256").update(f.get("code_verifier")).digest("base64url") === challenge && f.get("code") === "good" ? send(200, { access_token: KEY }) : send(400, { error: "invalid_grant" }); }
     if (q.headers.authorization !== `Bearer ${KEY}`) return send(401, { error: "No." });
     if (u.pathname === "/v1/search") return send(200, { memories: [{ id: "m1", content: "Never deploys\u001b[31m on Fridays", date: "2026-12-01T00:00:00Z" }] });
-    if (u.pathname === "/mcp") { const m = JSON.parse(text); if (m.id === undefined) { r.writeHead(202); return r.end(); }
+    if (u.pathname === "/all" && mode === "old") return send(405, { error: "No." });
+    if (u.pathname === "/mcp" || u.pathname === "/all") { const m = JSON.parse(text); if (m.id === undefined) { r.writeHead(202); return r.end(); }
       const said = { jsonrpc: "2.0", id: m.id, result: m.method === "initialize" ? { protocolVersion: "2025-11-25" } : { echo: m.method } }; return m.method === "sse" ? send(200, `event: message\ndata: ${JSON.stringify(said)}\n\n`, { "Content-Type": "text/event-stream" }) : send(200, said); }
     send(200, { ok: true });
   });
@@ -82,6 +83,12 @@ test("the bridge passes on what an agent asks", async () => {
   assert.equal(said.length, 4); assert.equal(said.find((s) => s.id === 2).result.echo, "tools/list"); assert.equal(said.find((s) => s.id === "s").result.echo, "sse"); assert.equal(said.find((s) => s.id === null).error.code, -32700);
   assert.equal(seen.find((s) => s.text.includes("tools/list")).headers["mcp-protocol-version"], "2025-11-25"); assert.ok(!r.out.includes(KEY));
   next.push([401, { error: "No." }]); assert.match((await run(["mcp"], { input: line({ id: 5, method: "tools/list" }) })).out, /sign-in for Recap Memory has ended/);
+});
+
+test("the bridge offers connected services, and works with a server that has none", async () => {
+  await signIn(); const input = '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{}}\n{"jsonrpc":"2.0","id":2,"method":"tools/list"}\n', paths = () => seen.filter((s) => s.text.includes("jsonrpc")).map((s) => s.path);
+  await run(["mcp"], { input }); assert.deepEqual(paths(), ["/all", "/all"]);
+  seen = []; mode = "old"; const r = await run(["mcp"], { input }); mode = ""; assert.deepEqual(paths(), ["/all", "/mcp", "/mcp"]); assert.match(r.out, /"echo":"tools\/list"/);
 });
 
 test("connecting agents touches only our entry, and leaves what it cannot read alone", async () => {
