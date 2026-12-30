@@ -53,7 +53,8 @@ Connect a service at [recapmemory.com/services](https://recapmemory.com/services
 https://recapmemory.com/all
 ```
 
-- Notion, Linear, Todoist, Jira and Confluence, ClickUp, monday.com, Airtable, Canva, Miro, WordPress.com, Webflow, Wix, Sentry, Supabase, Neon, Cloudflare and DeepWiki.
+- More than 90 services, among them Notion, Linear, Todoist, Jira and Confluence, ClickUp, Airtable, Miro, GitLab, Cloudflare, Supabase, Calendly, Granola and WordPress.com. [See them all](https://recapmemory.com/connectors).
+- For Gmail, Google Drive, Slack and thousands of others, connect Zapier or Make and set them up there.
 - An app uses them only if you allow it, and only on the side they belong to: work services stay out of reach of your home AI.
 - At first, only reading is on. You switch on each other tool yourself.
 

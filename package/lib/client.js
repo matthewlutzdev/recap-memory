@@ -22,13 +22,16 @@ const TOOLS = {
   remember: { description: "Store one lasting fact, preference or decision the user stated. No small talk, no passwords or keys.", parameters: { type: "object", required: ["content"], properties: { content: S("One self-contained statement, such as 'Prefers TypeScript for web projects'"), tags: { type: "array", items: { type: "string" } } } }, run: (m, a) => m.remember(a.content, { tags: a.tags }) },
   list_memories: { description: "List memories by date, without search words. For 'what did I save last week'.", parameters: { type: "object", properties: { since: S("today, yesterday, 7d, 2w, 3m, or a date such as 2026-12-28"), sort: S("newest or oldest", { enum: ["newest", "oldest"] }), limit: { type: "integer", minimum: 1, maximum: 100 } } }, run: (m, a) => m.list({ since: a.since, sort: a.sort, limit: a.limit }) },
   build_context: { description: "Get one briefing about a topic before a larger task.", parameters: { type: "object", required: ["query"], properties: { query: S("The topic") } }, run: (m, a) => m.context(a.query) },
+  find_service_tools: { description: "Find the right tool in the services the user connected, such as Notion, Linear or a calendar. Call this first when a task needs one of them.", parameters: { type: "object", required: ["query"], properties: { query: S("What you want to do, in a few words, such as: search pages, open tickets"), service: S("Only this service, by name") } }, run: (m, a) => m.services(a.query, { service: a.service, limit: 6 }) },
+  read_from_service: { description: "Call a tool that find_service_tools gave you and that only reads.", parameters: { type: "object", required: ["tool"], properties: { tool: S("The name exactly as find_service_tools gave it"), arguments: { type: "object", description: "What that tool takes" } } }, run: (m, a) => m.useService(a.tool, a.arguments, { only_reads: true }) },
+  change_in_service: { description: "Call a tool that find_service_tools gave you and that can create, change, send or delete. Only after the user agreed to exactly this.", parameters: { type: "object", required: ["tool"], properties: { tool: S("The name exactly as find_service_tools gave it"), arguments: { type: "object", description: "What that tool takes" } } }, run: (m, a) => m.useService(a.tool, a.arguments) },
   search_conversations: { description: "Find past conversations by what was said in them.", parameters: { type: "object", required: ["query"], properties: { query: S("Words that were said, or a topic") } }, run: (m, a) => m.searchConversations(a.query) },
 };
 
 export class RecapMemory {
   #key;
   /** Without a key it takes RECAP_KEY, then the sign-in that `recap-memory login` saved. */
-  constructor({ key, site, profile, timeout = 30000 } = {}) {
+  constructor({ key, site, profile, timeout = 45000 } = {}) {
     const saved = key || process.env.RECAP_KEY ? null : savedKey(profile);
     this.#key = key || process.env.RECAP_KEY || saved?.key;
     this.site = safeSite(site || process.env.RECAP_SITE || saved?.site);
@@ -69,6 +72,11 @@ export class RecapMemory {
   searchConversations(query, options) { return this.#ask("POST", "/v1/conversations/search", { ...options, query }); }
   readConversation(id, options) { return this.#ask("POST", `/v1/conversations/${enc(id)}/read`, options); }
   saveConversation(messages, options) { return this.#ask("POST", "/v1/conversations", { ...options, messages }); }
+
+  /** Finds tools in the services you connected at recapmemory.com, if this sign-in may use them. */
+  services(query = "", { service, limit } = {}) { const q = new URLSearchParams(Object.entries({ query, service, limit }).filter(([, v]) => v !== undefined && v !== "")); return this.#ask("GET", `/v1/services${q.size ? `?${q}` : ""}`); }
+  /** Uses one of them. With `only_reads` it refuses every tool that could change something. */
+  useService(tool, args = {}, { only_reads = false } = {}) { return this.#ask("POST", "/v1/services/call", { tool, arguments: args ?? {}, only_reads }); }
 
   /** The tools to hand to a model. Small models do better with few, so there are two unless you ask for more. */
   tools(names = ["search_memory", "remember"]) {

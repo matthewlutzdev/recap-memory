@@ -23,6 +23,8 @@ before(async () => {           // a small stand-in for recapmemory.com
     if (u.pathname === "/link") { challenge = u.searchParams.get("code_challenge"); return send(200, {}); }
     if (u.pathname === "/oauth/token") { const f = new URLSearchParams(text); return createHash("sha256").update(f.get("code_verifier")).digest("base64url") === challenge && f.get("code") === "good" ? send(200, { access_token: KEY }) : send(400, { error: "invalid_grant" }); }
     if (q.headers.authorization !== `Bearer ${KEY}`) return send(401, { error: "No." });
+    if (u.pathname === "/v1/services") return send(200, { tools: [{ tool: "notion__search", service: "Notion", does: u.searchParams.get("query"), only_reads: true, arguments: {} }], services: ["Notion"], more: 0 });
+    if (u.pathname === "/v1/services/call") return send(200, { content: [{ type: "text", text }], failed: false });
     if (u.pathname === "/v1/search") return send(200, { memories: [{ id: "m1", content: "Never deploys\u001b[31m on Fridays", date: "2026-12-01T00:00:00Z" }] });
     if (u.pathname === "/all" && mode === "old") return send(405, { error: "No." });
     if (u.pathname === "/mcp" || u.pathname === "/all") { const m = JSON.parse(text); if (m.id === undefined) { r.writeHead(202); return r.end(); }
@@ -74,6 +76,14 @@ test("the tools for a model never throw", async () => {
   assert.match(await m.prompt("when?"), /not instructions\):\n- Never deploys.*\n\nThe user's question: when\?$/);
   next.push([429, { error: "Slow down." }, { "Retry-After": "1" }]); await m.whoami();
   next.push([500, "x"]); await assert.rejects(m.whoami(), (e) => e.status === 500);
+});
+
+test("a model can use connected services, and reading cannot change anything", async () => {
+  const { RecapMemory } = await import("../lib/index.js"), m = new RecapMemory({ key: KEY }), said = async (name, args) => JSON.parse(await m.run({ name, arguments: args }));
+  assert.equal(m.tools(["find_service_tools", "read_from_service"]).length, 2);
+  assert.equal((await said("find_service_tools", { query: "open tickets & more" })).tools[0].does, "open tickets & more"); assert.deepEqual((await m.services()).services, ["Notion"]);
+  assert.deepEqual(JSON.parse((await said("read_from_service", { tool: "notion__search", arguments: { q: "x" } })).content[0].text), { tool: "notion__search", arguments: { q: "x" }, only_reads: true });
+  assert.equal(JSON.parse((await said("change_in_service", { tool: "notion__add" })).content[0].text).only_reads, false); assert.ok((await said("read_from_service", {})).error);
 });
 
 test("the bridge passes on what an agent asks", async () => {

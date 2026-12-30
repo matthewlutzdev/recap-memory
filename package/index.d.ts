@@ -10,7 +10,8 @@ export interface Fact { content: string; kind?: Kind; tags?: string[]; valid_fro
 export interface RememberOptions extends Where { kind?: Kind; tags?: string[]; status?: "inferred" | "unverified"; confidence?: number; sensitivity?: "public" | "personal" | "confidential" | "restricted"; short_term?: boolean; session_id?: string; valid_from?: string }
 export interface Message { role: "user" | "assistant" | "system" | "tool"; content: string }
 export interface Tool { type: "function"; function: { name: string; description: string; parameters: Record<string, unknown> } }
-export type ToolName = "search_memory" | "remember" | "list_memories" | "build_context" | "search_conversations";
+export type ToolName = "search_memory" | "remember" | "list_memories" | "build_context" | "search_conversations" | "find_service_tools" | "read_from_service" | "change_in_service";
+export interface ServiceTool { tool: string; service: string; does: string; only_reads: boolean; arguments: Record<string, unknown> }
 export interface ToolCall { name: string; arguments?: string | Record<string, unknown> }
 type Answer = Record<string, any>;
 
@@ -34,6 +35,10 @@ export class RecapMemory {
   searchConversations(query: string, options?: Where & { limit?: number; topic?: string; since?: Day; until?: Day; sort?: "" | "newest" | "oldest"; offset?: number }): Promise<Answer>;
   readConversation(id: string, options?: { start?: number; limit?: number }): Promise<Answer>;
   saveConversation(messages: Message[], options?: Where & { title?: string; summary?: string; conversation_id?: string }): Promise<Answer>;
+  /** Tools of the services you connected at recapmemory.com, if this sign-in may use them. */
+  services(query?: string, options?: { service?: string; limit?: number }): Promise<{ tools: ServiceTool[]; services: string[]; more: number }>;
+  /** Uses one of them. `only_reads` refuses every tool that could change something. */
+  useService(tool: string, args?: Record<string, unknown>, options?: { only_reads?: boolean }): Promise<{ content: { type: string; text?: string; [more: string]: unknown }[]; failed: boolean }>;
   /** For Ollama, LM Studio and every server that speaks OpenAI's format. Two tools unless you ask for more. */
   tools(names?: ToolName[]): Tool[];
   /** Does what the model asked for. Never throws: a problem comes back as text for the model. */

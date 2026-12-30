@@ -58,7 +58,18 @@ npx recap-memory connect cursor --as work
 
 ## Notion, Linear and other services
 
-Connect a service once at [recapmemory.com/services](https://recapmemory.com/services), and your agents can use it too. When you sign in, switch on **Let it use my connected services**. Signed in before version 0.2? Allow it at recapmemory.com under AI Connections. At first, agents can only read there.
+Connect a service once at [recapmemory.com/services](https://recapmemory.com/services), and your agents can use it too. When you sign in, switch on **Let it use my connected services**. Signed in before version 0.2? Allow it at recapmemory.com under AI Connections. At first, agents can only read there. There are [more than 90 services](https://recapmemory.com/connectors), and Zapier or Make for the rest.
+
+In your own agent, give the model the tools for it, or call a service yourself:
+
+```js
+memory.tools(["search_memory", "remember", "find_service_tools", "read_from_service"]);
+
+const { tools } = await memory.services("open tickets");
+const { content } = await memory.useService(tools[0].tool, { query: "login bug" }, { only_reads: true });
+```
+
+`read_from_service` refuses every tool that can change something. For those there is `change_in_service`. Ask the user before you let a model use it.
 
 ## Good to know
 
