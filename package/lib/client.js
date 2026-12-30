@@ -25,6 +25,7 @@ const TOOLS = {
   find_service_tools: { description: "Find the right tool in the services the user connected, such as Notion, Linear or a calendar. Call this first when a task needs one of them.", parameters: { type: "object", required: ["query"], properties: { query: S("What you want to do, in a few words, such as: search pages, open tickets"), service: S("Only this service, by name") } }, run: (m, a) => m.services(a.query, { service: a.service, limit: 6 }) },
   read_from_service: { description: "Call a tool that find_service_tools gave you and that only reads.", parameters: { type: "object", required: ["tool"], properties: { tool: S("The name exactly as find_service_tools gave it"), arguments: { type: "object", description: "What that tool takes" } } }, run: (m, a) => m.useService(a.tool, a.arguments, { only_reads: true }) },
   change_in_service: { description: "Call a tool that find_service_tools gave you and that can create, change, send or delete. Only after the user agreed to exactly this.", parameters: { type: "object", required: ["tool"], properties: { tool: S("The name exactly as find_service_tools gave it"), arguments: { type: "object", description: "What that tool takes" } } }, run: (m, a) => m.useService(a.tool, a.arguments) },
+  recall_chats: { description: "Find the exact messages, across all past chats, that answer a question, with their dates. When a fact changed, the newest message counts.", parameters: { type: "object", required: ["question"], properties: { question: S("The user's whole question, with its time words") } }, run: (m, a) => m.recall(a.question) },
   search_conversations: { description: "Find past conversations by what was said in them.", parameters: { type: "object", required: ["query"], properties: { query: S("Words that were said, or a topic") } }, run: (m, a) => m.searchConversations(a.query) },
 };
 
@@ -69,6 +70,8 @@ export class RecapMemory {
   context(query, options) { return this.#ask("POST", "/v1/context", { token_limit: 2000, ...options, query }); }
   projects() { return this.#ask("GET", "/v1/projects"); }
   project(name) { return this.#ask("GET", `/v1/projects/${enc(name)}`); }
+  /** The exact messages that answer a question, from every chat that was saved. `size` is the most to return, in bytes. */
+  recall(question, options) { return this.#ask("POST", "/v1/recall", { ...options, question }); }
   searchConversations(query, options) { return this.#ask("POST", "/v1/conversations/search", { ...options, query }); }
   readConversation(id, options) { return this.#ask("POST", `/v1/conversations/${enc(id)}/read`, options); }
   saveConversation(messages, options) { return this.#ask("POST", "/v1/conversations", { ...options, messages }); }

@@ -10,7 +10,7 @@ export interface Fact { content: string; kind?: Kind; tags?: string[]; valid_fro
 export interface RememberOptions extends Where { kind?: Kind; tags?: string[]; status?: "inferred" | "unverified"; confidence?: number; sensitivity?: "public" | "personal" | "confidential" | "restricted"; short_term?: boolean; session_id?: string; valid_from?: string }
 export interface Message { role: "user" | "assistant" | "system" | "tool"; content: string }
 export interface Tool { type: "function"; function: { name: string; description: string; parameters: Record<string, unknown> } }
-export type ToolName = "search_memory" | "remember" | "list_memories" | "build_context" | "search_conversations" | "find_service_tools" | "read_from_service" | "change_in_service";
+export type ToolName = "search_memory" | "remember" | "list_memories" | "build_context" | "recall_chats" | "search_conversations" | "find_service_tools" | "read_from_service" | "change_in_service";
 export interface ServiceTool { tool: string; service: string; does: string; only_reads: boolean; arguments: Record<string, unknown> }
 export interface ToolCall { name: string; arguments?: string | Record<string, unknown> }
 type Answer = Record<string, any>;
@@ -32,6 +32,7 @@ export class RecapMemory {
   context(query: string, options?: { project?: string; token_limit?: number }): Promise<Answer>;
   projects(): Promise<Answer>;
   project(name: string): Promise<Answer>;
+  recall(question: string, options?: { project?: string; brain?: string; since?: Day; until?: Day; size?: number }): Promise<Answer>;
   searchConversations(query: string, options?: Where & { limit?: number; topic?: string; since?: Day; until?: Day; sort?: "" | "newest" | "oldest"; offset?: number }): Promise<Answer>;
   readConversation(id: string, options?: { start?: number; limit?: number }): Promise<Answer>;
   saveConversation(messages: Message[], options?: Where & { title?: string; summary?: string; conversation_id?: string }): Promise<Answer>;

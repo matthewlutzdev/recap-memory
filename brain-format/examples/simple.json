@@ -1,0 +1,9 @@
+{
+  "$schema": "https://recapmemory.com/brain.schema.json",
+  "format": "recap.brain/1",
+  "memories": [
+    "I am allergic to peanuts",
+    "We never deploy on Fridays",
+    "My sister lives in Porto"
+  ]
+}

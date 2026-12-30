@@ -1,0 +1,726 @@
+{
+ "$schema": "https://recapmemory.com/brain.schema.json",
+ "format": "recap.brain/1",
+ "name": "John Doe",
+ "made_by": "Recap Memory, as an example. John and everybody in this file are invented",
+ "exported_at": "2026-12-30T12:00:00Z",
+ "brains": [
+  {
+   "name": "Home",
+   "description": "Family, dog, house and hobbies"
+  },
+  {
+   "name": "Work",
+   "description": "Jobs and colleagues"
+  }
+ ],
+ "projects": [
+  {
+   "name": "Loading docks",
+   "description": "Less waiting in the morning",
+   "brain": "Work"
+  }
+ ],
+ "memories": [
+  {
+   "id": "john-m01",
+   "content": "John lives with his wife Jane, his daughter Emma and his son Leo at 27 Willow Lane",
+   "kind": "semantic",
+   "brain": "Home",
+   "status": "confirmed",
+   "date": "2026-05-02",
+   "tags": [
+    "family"
+   ],
+   "replaces": "john-m02"
+  },
+  {
+   "id": "john-m02",
+   "content": "John lives in a flat in Maple Street",
+   "kind": "semantic",
+   "brain": "Home",
+   "status": "outdated",
+   "date": "2019-06-01",
+   "valid_to": "2026-05-02"
+  },
+  {
+   "id": "john-m03",
+   "content": "Leo is allergic to peanuts",
+   "kind": "semantic",
+   "brain": "Home",
+   "status": "confirmed",
+   "date": "2025-07-02",
+   "tags": [
+    "health",
+    "leo"
+   ],
+   "sensitivity": "personal"
+  },
+  {
+   "id": "john-m04",
+   "content": "Biscuit is a beagle, born in December 2024",
+   "kind": "semantic",
+   "brain": "Home",
+   "status": "confirmed",
+   "date": "2025-02-07",
+   "tags": [
+    "dog"
+   ]
+  },
+  {
+   "id": "john-m05",
+   "content": "Biscuit gets light food, on the advice of Dr. Okafor",
+   "kind": "semantic",
+   "brain": "Home",
+   "status": "confirmed",
+   "date": "2026-05-10",
+   "tags": [
+    "dog"
+   ]
+  },
+  {
+   "id": "john-m06",
+   "content": "John works as logistics manager at Harbor Robotics",
+   "kind": "semantic",
+   "brain": "Work",
+   "status": "confirmed",
+   "date": "2026-01-05",
+   "tags": [
+    "job"
+   ],
+   "replaces": "john-m07"
+  },
+  {
+   "id": "john-m07",
+   "content": "John plans the night shifts at Northwind Bakery",
+   "kind": "semantic",
+   "brain": "Work",
+   "status": "outdated",
+   "date": "2019-12-01",
+   "valid_to": "2025-12-31"
+  },
+  {
+   "id": "john-m08",
+   "content": "We gave dock A to outgoing goods until 11 and dock B to deliveries, because a third dock would have cost 80,000",
+   "kind": "decision",
+   "brain": "Work",
+   "status": "confirmed",
+   "date": "2026-07-08",
+   "project": "Loading docks"
+  },
+  {
+   "id": "john-m09",
+   "content": "John prefers clever films without much blood",
+   "kind": "preference",
+   "brain": "Home",
+   "status": "confirmed",
+   "date": "2026-08-22"
+  },
+  {
+   "id": "john-m10",
+   "content": "John drinks two cups of coffee a day at most, because of his blood pressure",
+   "kind": "preference",
+   "brain": "Home",
+   "status": "confirmed",
+   "date": "2025-04-27",
+   "tags": [
+    "health"
+   ]
+  },
+  {
+   "id": "john-m11",
+   "content": "Learn one whole song on Dad's guitar before his 70th birthday on April 9",
+   "kind": "goal",
+   "brain": "Home",
+   "status": "confirmed",
+   "date": "2026-12-27"
+  },
+  {
+   "id": "john-m12",
+   "content": "Bake sourdough in the cast iron pot at 245 degrees Celsius for 40 minutes",
+   "kind": "procedural",
+   "brain": "Home",
+   "status": "confirmed",
+   "date": "2026-02-21",
+   "tags": [
+    "baking"
+   ]
+  }
+ ],
+ "conversations": [
+  {
+   "id": "john-01",
+   "title": "Puppy won't sleep",
+   "date": "2025-02-08T10:14:00Z",
+   "brain": "Home",
+   "source": "Example",
+   "messages": [
+    {
+     "role": "user",
+     "text": "We brought our puppy home yesterday and nobody slept. He is a nine week old beagle called Biscuit. How do I get him through the night?"
+    },
+    {
+     "role": "assistant",
+     "text": "Put his bed close to yours for the first weeks, take him out right before bedtime, and expect one trip outside at night. Most puppies sleep through at about four months."
+    },
+    {
+     "role": "user",
+     "text": "He howls like a fire engine. My wife Jane says he takes after me."
+    },
+    {
+     "role": "assistant",
+     "text": "Beagles are talkative! Ignore short complaints, but always answer if he may need to go outside."
+    }
+   ]
+  },
+  {
+   "id": "john-02",
+   "title": "Birthday present for Emma",
+   "date": "2025-03-15T18:40:00Z",
+   "brain": "Home",
+   "source": "Example",
+   "messages": [
+    {
+     "role": "user",
+     "text": "Can you suggest a present for a girl who turns seven? It is for my daughter Emma, her birthday is March 22. She loves space and hates anything pink."
+    },
+    {
+     "role": "assistant",
+     "text": "A small telescope, a glow-in-the-dark star map for the ceiling, or a build-it-yourself rocket would all fit."
+    },
+    {
+     "role": "user",
+     "text": "The star map it is. She wants to be the first vet on Mars."
+    }
+   ]
+  },
+  {
+   "id": "john-03",
+   "title": "Better coffee at home",
+   "date": "2025-04-27T08:05:00Z",
+   "brain": "Home",
+   "source": "Example",
+   "messages": [
+    {
+     "role": "user",
+     "text": "My filter coffee tastes bitter. What am I doing wrong?"
+    },
+    {
+     "role": "assistant",
+     "text": "Try a coarser grind and water that has cooled for half a minute after boiling."
+    },
+    {
+     "role": "user",
+     "text": "That helped. By the way, my doctor wants me to stay at two cups a day because of my blood pressure, so they had better be good ones."
+    },
+    {
+     "role": "assistant",
+     "text": "Then a good grinder is worth more than a good machine."
+    }
+   ]
+  },
+  {
+   "id": "john-04",
+   "title": "Running plan for beginners",
+   "date": "2025-05-19T20:22:00Z",
+   "brain": "Home",
+   "source": "Example",
+   "messages": [
+    {
+     "role": "user",
+     "text": "I want to run 5 km without stopping by autumn. I am 41 and mostly sit. Where do I start?"
+    },
+    {
+     "role": "assistant",
+     "text": "Three times a week: one minute running, two minutes walking, for 20 minutes. Add a running minute each week."
+    },
+    {
+     "role": "user",
+     "text": "My left knee clicks a bit from an old football injury. Is that a problem?"
+    },
+    {
+     "role": "assistant",
+     "text": "Clicking without pain is usually harmless. Stop if it hurts or swells, and ask a doctor."
+    }
+   ]
+  },
+  {
+   "id": "john-05",
+   "title": "Spreadsheet for deliveries",
+   "date": "2025-06-11T12:31:00Z",
+   "brain": "Work",
+   "source": "Example",
+   "messages": [
+    {
+     "role": "user",
+     "text": "How do I count unique customers per week in a spreadsheet? I run the night shift planning at Northwind Bakery and our list has 900 rows."
+    },
+    {
+     "role": "assistant",
+     "text": "Use a pivot table with the week as rows and a distinct count of the customer column."
+    },
+    {
+     "role": "user",
+     "text": "Works. My boss Priya will think I am a wizard."
+    }
+   ]
+  },
+  {
+   "id": "john-06",
+   "title": "Peanut-free snacks",
+   "date": "2025-07-02T21:10:00Z",
+   "brain": "Home",
+   "source": "Example",
+   "messages": [
+    {
+     "role": "user",
+     "text": "I need ideas for snacks for a school party. My son Leo is allergic to peanuts, and the school is strict about it."
+    },
+    {
+     "role": "assistant",
+     "text": "Fruit skewers, popcorn, cheese cubes and oat bars made with sunflower seed butter are safe choices. Always check labels for traces."
+    },
+    {
+     "role": "user",
+     "text": "Popcorn wins. Leo is five and would live on popcorn if we let him."
+    }
+   ]
+  },
+  {
+   "id": "john-07",
+   "title": "Old car noise",
+   "date": "2025-07-20T17:55:00Z",
+   "brain": "Home",
+   "source": "Example",
+   "messages": [
+    {
+     "role": "user",
+     "text": "My car makes a grinding noise when I brake. It is a 2014 Volvo V60, green, and we call it the Pickle."
+    },
+    {
+     "role": "assistant",
+     "text": "That often means the brake pads are worn out. Have it checked soon, because worn pads damage the discs."
+    },
+    {
+     "role": "user",
+     "text": "It was the pads. The garage took 240 dollars."
+    },
+    {
+     "role": "assistant",
+     "text": "Good that you caught it early."
+    }
+   ]
+  },
+  {
+   "id": "john-08",
+   "title": "Camping with children",
+   "date": "2025-08-14T09:48:00Z",
+   "brain": "Home",
+   "source": "Example",
+   "messages": [
+    {
+     "role": "user",
+     "text": "Packing list for three nights of camping with two kids and a dog, please."
+    },
+    {
+     "role": "assistant",
+     "text": "Tent, sleeping mats, warm layers, rain gear, torch, first aid kit, water, easy meals, and for the dog a long lead, a towel and food."
+    },
+    {
+     "role": "user",
+     "text": "We go to Pinecrest Lake, pitch 14, like every August. Last year a raccoon stole our bread, so I will bring a box that locks."
+    }
+   ]
+  },
+  {
+   "id": "john-09",
+   "title": "5 km run",
+   "date": "2025-09-06T11:02:00Z",
+   "brain": "Home",
+   "source": "Example",
+   "messages": [
+    {
+     "role": "user",
+     "text": "I did it! I ran the whole 5 km today in 34 minutes and 10 seconds. What next?"
+    },
+    {
+     "role": "assistant",
+     "text": "Congratulations! Keep three runs a week and make one of them a bit longer. A 10 km run is realistic in about ten weeks."
+    },
+    {
+     "role": "user",
+     "text": "Biscuit ran the last kilometre with me and still wanted to play. I hate him a little."
+    }
+   ]
+  },
+  {
+   "id": "john-10",
+   "title": "Guitar chords",
+   "date": "2025-10-03T19:30:00Z",
+   "brain": "Home",
+   "source": "Example",
+   "messages": [
+    {
+     "role": "user",
+     "text": "Which songs can I play with only G, C and D? I picked up my father's old guitar after twenty years."
+    },
+    {
+     "role": "assistant",
+     "text": "Many folk and country songs, and most campfire classics, need only these three."
+    },
+    {
+     "role": "user",
+     "text": "My father Walter taught me Blowin' in the Wind on it when I was twelve. Different fingers, same mistakes."
+    }
+   ]
+  },
+  {
+   "id": "john-11",
+   "title": "Should I change jobs?",
+   "date": "2025-11-12T22:17:00Z",
+   "brain": "Work",
+   "source": "Example",
+   "messages": [
+    {
+     "role": "user",
+     "text": "Help me compare two jobs. At Northwind I earn 58,000 and work nights. A company called Harbor Robotics offers 66,000 with day shifts, but a longer drive."
+    },
+    {
+     "role": "assistant",
+     "text": "The new job pays 8,000 more and gives you evenings with your family. Compare that with the cost and time of the drive."
+    },
+    {
+     "role": "user",
+     "text": "The drive is 35 minutes each way. Jane says evenings are worth more than petrol. I am going to sleep on it."
+    }
+   ]
+  },
+  {
+   "id": "john-12",
+   "title": "Resignation letter",
+   "date": "2025-11-28T07:45:00Z",
+   "brain": "Work",
+   "source": "Example",
+   "messages": [
+    {
+     "role": "user",
+     "text": "Write a short, friendly letter to end my job at the bakery. My last day should be December 31. I start as logistics manager at Harbor Robotics on January 5."
+    },
+    {
+     "role": "assistant",
+     "text": "Dear Priya, please accept this letter as notice that I will leave Northwind Bakery on December 31. Thank you for six good years. I will do everything I can for a smooth handover."
+    },
+    {
+     "role": "user",
+     "text": "Perfect. She cried and then gave me a sourdough starter. It is called Clint Yeastwood."
+    }
+   ]
+  },
+  {
+   "id": "john-13",
+   "title": "First weeks at work",
+   "date": "2026-01-17T16:20:00Z",
+   "brain": "Work",
+   "source": "Example",
+   "messages": [
+    {
+     "role": "user",
+     "text": "How do I learn thirty names quickly? I am two weeks into the new job."
+    },
+    {
+     "role": "assistant",
+     "text": "Write down each name with one detail right after you meet someone, and use the name in your next sentence."
+    },
+    {
+     "role": "user",
+     "text": "My team is Aisha, Tom and Mei. Mei sits next to me and saves me with her spare charger every day."
+    }
+   ]
+  },
+  {
+   "id": "john-14",
+   "title": "Sourdough too flat",
+   "date": "2026-02-21T13:12:00Z",
+   "brain": "Home",
+   "source": "Example",
+   "messages": [
+    {
+     "role": "user",
+     "text": "My sourdough loaf comes out flat as a tile. The starter is bubbly."
+    },
+    {
+     "role": "assistant",
+     "text": "The dough has probably proofed too long. Try a shorter second rise in the fridge and a very hot oven."
+    },
+    {
+     "role": "user",
+     "text": "Second try was a success. The trick was baking it in the cast iron pot at 245 degrees Celsius for 40 minutes."
+    }
+   ]
+  },
+  {
+   "id": "john-15",
+   "title": "Emma wants to skate",
+   "date": "2026-03-09T20:36:00Z",
+   "brain": "Home",
+   "source": "Example",
+   "messages": [
+    {
+     "role": "user",
+     "text": "What size of ice skates should I buy for a child with shoe size 32?"
+    },
+    {
+     "role": "assistant",
+     "text": "Skates usually fit in the same size or one half smaller than shoes. Try them with thin socks."
+    },
+    {
+     "role": "user",
+     "text": "She has her first lesson on Thursday at the Eastside rink. In other news, we signed the papers for the new house today, so I am broke and happy."
+    },
+    {
+     "role": "assistant",
+     "text": "Congratulations on the house!"
+    }
+   ]
+  },
+  {
+   "id": "john-16",
+   "title": "Moving checklist",
+   "date": "2026-04-18T10:50:00Z",
+   "brain": "Home",
+   "source": "Example",
+   "messages": [
+    {
+     "role": "user",
+     "text": "Give me a checklist for moving with two kids and a dog. We leave our flat in Maple Street on May 2."
+    },
+    {
+     "role": "assistant",
+     "text": "Eight weeks before: sort things out. Four weeks: tell banks, school and vet. One week: pack a bag for the first night. On the day: keep the dog with a friend."
+    },
+    {
+     "role": "user",
+     "text": "The new place is 27 Willow Lane. It has a garden, a shed, and a cellar that smells of history."
+    }
+   ]
+  },
+  {
+   "id": "john-17",
+   "title": "Vet appointment",
+   "date": "2026-05-10T09:15:00Z",
+   "brain": "Home",
+   "source": "Example",
+   "messages": [
+    {
+     "role": "user",
+     "text": "How often does a one year old dog need a check-up?"
+    },
+    {
+     "role": "assistant",
+     "text": "Once a year is fine for a healthy dog, with vaccinations as the vet advises."
+    },
+    {
+     "role": "user",
+     "text": "The new vet is Dr. Okafor on Mill Road. Biscuit weighs 13.4 kilos now, which is one kilo of biscuit too much. He gets the light food from today."
+    }
+   ]
+  },
+  {
+   "id": "john-18",
+   "title": "Vegetable garden",
+   "date": "2026-06-14T18:02:00Z",
+   "brain": "Home",
+   "source": "Example",
+   "messages": [
+    {
+     "role": "user",
+     "text": "What can I still plant in the middle of June?"
+    },
+    {
+     "role": "assistant",
+     "text": "Beans, courgettes, lettuce, carrots and beetroot all still work."
+    },
+    {
+     "role": "user",
+     "text": "I planted beans and courgettes today, along the south wall. Jane made me promise not to name them."
+    }
+   ]
+  },
+  {
+   "id": "john-19",
+   "title": "Warehouse layout",
+   "date": "2026-07-08T12:44:00Z",
+   "brain": "Work",
+   "source": "Example",
+   "messages": [
+    {
+     "role": "user",
+     "text": "We have two loading docks and they block each other every morning. Any ideas?"
+    },
+    {
+     "role": "assistant",
+     "text": "Give each dock its own time window, put fast-moving goods closest to the exits, and mark one-way lanes on the floor."
+    },
+    {
+     "role": "user",
+     "text": "We decided to give dock A to outgoing goods until 11 and dock B to deliveries. We dropped the idea of a third dock, because it would have cost 80,000."
+    },
+    {
+     "role": "assistant",
+     "text": "That is a cheap test. Measure waiting times for two weeks before and after."
+    }
+   ]
+  },
+  {
+   "id": "john-20",
+   "title": "Film for a rainy evening",
+   "date": "2026-08-22T21:28:00Z",
+   "brain": "Home",
+   "source": "Example",
+   "messages": [
+    {
+     "role": "user",
+     "text": "Recommend a film for tonight. We like clever ones without much blood. Our favourites are The Prestige and Knives Out."
+    },
+    {
+     "role": "assistant",
+     "text": "Try The Sting, or Clue if you want to laugh."
+    },
+    {
+     "role": "user",
+     "text": "We watched The Sting. Jane guessed the ending after twenty minutes, as always. We were stuck inside because Pinecrest was flooded this year, so no camping."
+    }
+   ]
+  },
+  {
+   "id": "john-21",
+   "title": "10 km race",
+   "date": "2026-09-19T08:33:00Z",
+   "brain": "Home",
+   "source": "Example",
+   "messages": [
+    {
+     "role": "user",
+     "text": "What should I eat before a 10 km race that starts at 9?"
+    },
+    {
+     "role": "assistant",
+     "text": "Something light two to three hours before, such as toast with honey and a banana. Nothing new on race day."
+    },
+    {
+     "role": "user",
+     "text": "I finished in 1 hour, 2 minutes and 45 seconds! Tom from work was four minutes faster and will not stop talking about it."
+    }
+   ]
+  },
+  {
+   "id": "john-22",
+   "title": "Leo and reading",
+   "date": "2026-10-11T19:05:00Z",
+   "brain": "Home",
+   "source": "Example",
+   "messages": [
+    {
+     "role": "user",
+     "text": "My six year old reads well but finds books boring. Ideas?"
+    },
+    {
+     "role": "assistant",
+     "text": "Comics, joke books and books about his favourite things often work. Let him choose, and read together."
+    },
+    {
+     "role": "user",
+     "text": "Dinosaur comics did it. He also decided that he is scared of the cellar, so we painted the door green together."
+    }
+   ]
+  },
+  {
+   "id": "john-23",
+   "title": "Knee pain",
+   "date": "2026-11-07T11:40:00Z",
+   "brain": "Home",
+   "source": "Example",
+   "messages": [
+    {
+     "role": "user",
+     "text": "My knee hurts since Monday when I go down stairs. The left one."
+    },
+    {
+     "role": "assistant",
+     "text": "Rest from running for a week or two, cool it, and see a doctor if it does not get better."
+    },
+    {
+     "role": "user",
+     "text": "The doctor says it is a runner's knee. No running for six weeks, and exercises every morning. I switched to swimming on Tuesdays and Fridays."
+    }
+   ]
+  },
+  {
+   "id": "john-24",
+   "title": "Present for Jane",
+   "date": "2026-12-05T17:26:00Z",
+   "brain": "Home",
+   "source": "Example",
+   "messages": [
+    {
+     "role": "user",
+     "text": "I need an idea for a Christmas present for my wife. She likes pottery and old maps, and she has enough scarves."
+    },
+    {
+     "role": "assistant",
+     "text": "A weekend pottery course, or an antique map of a place that matters to both of you."
+    },
+    {
+     "role": "user",
+     "text": "I ordered a 1920s map of Lisbon, where we got engaged. It is hidden in the shed behind the lawnmower. Do not tell her."
+    }
+   ]
+  },
+  {
+   "id": "john-25",
+   "title": "Dog ate chocolate",
+   "date": "2026-12-16T20:11:00Z",
+   "brain": "Home",
+   "source": "Example",
+   "messages": [
+    {
+     "role": "user",
+     "text": "Biscuit ate a chocolate Santa, about 20 grams of milk chocolate. He weighs 12.6 kilos. Do I need to worry?"
+    },
+    {
+     "role": "assistant",
+     "text": "That is a small amount of milk chocolate for his weight, but call a vet to be sure, and watch for vomiting or restlessness."
+    },
+    {
+     "role": "user",
+     "text": "Dr. Okafor says he will be fine. He looks proud of himself. By the way, I got the promotion today: head of logistics, from February 1."
+    },
+    {
+     "role": "assistant",
+     "text": "Congratulations to you, and good luck to Santa!"
+    }
+   ]
+  },
+  {
+   "id": "john-26",
+   "title": "Plans for the new year",
+   "date": "2026-12-27T10:02:00Z",
+   "brain": "Home",
+   "source": "Example",
+   "messages": [
+    {
+     "role": "user",
+     "text": "Help me choose three goals for the new year that I can keep."
+    },
+    {
+     "role": "assistant",
+     "text": "Pick one for health, one for people and one just for fun, and make each small enough for a bad week."
+    },
+    {
+     "role": "user",
+     "text": "Then: run again from January on, slowly. Dinner with the phone in a drawer. And learn one whole song on Dad's guitar, for his 70th birthday on April 9."
+    }
+   ]
+  }
+ ]
+}

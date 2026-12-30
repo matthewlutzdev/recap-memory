@@ -15,6 +15,7 @@ A description that tools can import is at [recapmemory.com/openapi.json](https:/
 | `memory_overview`, `related_memories` | Count what is there, and find what belongs together | read |
 | `build_context` | Collect relevant memories within a token limit | read |
 | `list_projects`, `get_project` | Read projects | read |
+| `recall_chats` | Ask one question and get the exact messages that answer it, from all chats, with dates | read, conversations |
 | `search_conversations`, `get_conversation` | Find and read whole conversations | read, conversations |
 | `remember`, `remember_many` | Add one memory, or up to 25 at once | write |
 | `add_to_project` | Add a task, decision, idea or problem to a project | write |
@@ -51,6 +52,7 @@ The same operations, with the same header and JSON bodies.
 | `POST /v1/memories` | `content`, `kind`, `project`, `brain`, `topic`, `tags`, `status`, `confidence`, `sensitivity`, `short_term`, `session_id` |
 | `GET /v1/memories/{id}` | |
 | `POST /v1/memories/{id}/proposals` | `action` (`update`, `outdated`, `forget`), `reason`, `content` |
+| `POST /v1/recall` | `question`, `project`, `brain`, `since`, `until`, `size` (2,000 to 40,000 bytes) |
 | `POST /v1/conversations/search` | `query`, `project`, `brain`, `topic`, `since`, `until`, `sort`, `offset`, `limit` (1 to 20) |
 | `POST /v1/conversations/{id}/read` | `start`, `limit` (1 to 200) |
 | `POST /v1/conversations` | `messages` (`role`, `content`), `title`, `summary`, `project`, `conversation_id` |

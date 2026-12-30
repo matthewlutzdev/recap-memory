@@ -37,7 +37,7 @@ CHATGPT = BASE | {"description": "One memory shared by ChatGPT and your other AI
                   "defaultPrompt": ["What do you remember about me?", "What did I decide last week, and why?", "Remember that I prefer short answers."], "brandColor": "#5B57F0", "brandColorDark": "#8F8CFF", "composerIcon": "./assets/icon.png", "logo": "./assets/logo.png"},
     "extensions": {"com.openai": {"onboardingSkill": "./skills/get-started/SKILL.md",
     "review": {"test_cases": {"positive": GOOD, "negative": BAD}, "commerce": False, "commerce_description": "This plugin sells nothing and takes no payments."},
-    "publication": {"release_notes": "First version: search, read and save memories, open projects, and propose changes that the user approves."}}}}
+    "publication": {"release_notes": "First version: search, read and save memories, find what was said in past chats, open projects, and propose changes that the user approves."}}}}
 FILES = {
     "claude/.claude-plugin/plugin.json": CLAUDE,
     "claude/.mcp.json": {"mcpServers": {"recapmemory": {"type": "http", "url": f"{SITE}/mcp"}}},

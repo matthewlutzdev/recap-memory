@@ -93,6 +93,14 @@ This is new. [How it works, and its limits](https://recapmemory.com/guides/conne
 </table>
 <p align="center"><sub>Pictures of the real product, filled with made-up data.</sub></p>
 
+## Try it without an account
+
+[Ask John Doe](https://recapmemory.com/try-it). He is invented, and his whole memory is open: read it, ask it anything, or [download the file](brain-format/examples/john-doe.json) and test any other memory with it.
+
+## Your brain is a file
+
+Take your memory out, or write one yourself, in an [open JSON format](brain-format). A list of sentences is enough.
+
 ## What it does
 
 - **Remembers** facts, preferences, goals, decisions with their reasons, and code worth keeping.

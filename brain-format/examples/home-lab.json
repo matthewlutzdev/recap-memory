@@ -1,0 +1,105 @@
+{
+  "$schema": "https://recapmemory.com/brain.schema.json",
+  "format": "recap.brain/1",
+  "name": "Home lab",
+  "made_by": "my own script",
+  "exported_at": "2026-12-30T12:00:00Z",
+  "brains": [
+    {
+      "name": "Home",
+      "description": "The house and the family"
+    },
+    {
+      "name": "Lab",
+      "description": "Servers and what runs on them"
+    }
+  ],
+  "memories": [
+    {
+      "id": "lab-1",
+      "content": "The media server is called heron and has the address 192.0.2.10",
+      "kind": "semantic",
+      "brain": "Lab",
+      "topic": "home",
+      "tags": [
+        "network",
+        "heron"
+      ],
+      "status": "confirmed",
+      "confidence": 1,
+      "date": "2026-11-02"
+    },
+    {
+      "id": "lab-2",
+      "content": "We chose restic for backups because it can encrypt before it uploads",
+      "kind": "decision",
+      "brain": "Lab",
+      "project": "Backups",
+      "date": "2026-11-20",
+      "source": {
+        "app": "Claude Code",
+        "type": "conversation"
+      },
+      "x_host": "heron"
+    },
+    {
+      "id": "lab-3",
+      "content": "Backups run every night at 03:00",
+      "brain": "Lab",
+      "project": "Backups",
+      "date": "2026-12-01",
+      "replaces": "lab-0"
+    },
+    {
+      "id": "lab-0",
+      "content": "Backups run every Sunday",
+      "brain": "Lab",
+      "project": "Backups",
+      "status": "outdated",
+      "date": "2026-11-20",
+      "valid_to": "2026-12-01"
+    },
+    {
+      "content": "Lights in the hall go off at 23:00",
+      "kind": "preference",
+      "brain": "Home"
+    }
+  ],
+  "projects": [
+    {
+      "name": "Backups",
+      "description": "Nightly, encrypted, with one copy outside the house",
+      "brain": "Lab"
+    }
+  ],
+  "conversations": [
+    {
+      "title": "Choosing a backup tool",
+      "date": "2026-11-20",
+      "brain": "Lab",
+      "source": "Claude Code",
+      "messages": [
+        {
+          "role": "user",
+          "text": "restic or borg for the heron server?"
+        },
+        {
+          "role": "assistant",
+          "text": "Both encrypt. restic can upload to object storage directly."
+        },
+        {
+          "role": "user",
+          "text": "Then restic it is."
+        }
+      ]
+    }
+  ],
+  "relations": [
+    {
+      "subject": "heron",
+      "predicate": "runs",
+      "object": "restic",
+      "memory": "lab-2"
+    }
+  ]
+}

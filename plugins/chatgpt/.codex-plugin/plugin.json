@@ -101,7 +101,7 @@
         "commerce_description": "This plugin sells nothing and takes no payments."
       },
       "publication": {
-        "release_notes": "First version: search, read and save memories, open projects, and propose changes that the user approves."
+        "release_notes": "First version: search, read and save memories, find what was said in past chats, open projects, and propose changes that the user approves."
       }
     }
   }

@@ -1,0 +1,386 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://recapmemory.com/brain.schema.json",
+  "title": "Brain file",
+  "description": "An AI memory that belongs to a person, as one JSON file. Any program may read and write it.",
+  "type": "object",
+  "required": [
+    "format",
+    "memories"
+  ],
+  "properties": {
+    "format": {
+      "type": "string",
+      "description": "Which version of this format",
+      "const": "recap.brain/1"
+    },
+    "name": {
+      "type": "string",
+      "description": "What you call it",
+      "maxLength": 200
+    },
+    "made_by": {
+      "type": "string",
+      "description": "The program that wrote it",
+      "maxLength": 200
+    },
+    "exported_at": {
+      "type": "string",
+      "description": "ISO 8601: 2026, 2026-12, 2026-12-30 or with a time and zone",
+      "pattern": "^\\d{4}(-\\d{2}(-\\d{2}(T\\d{2}:\\d{2}(:\\d{2}(\\.\\d+)?)?(Z|[+-]\\d{2}:\\d{2})?)?)?)?$"
+    },
+    "brains": {
+      "type": "array",
+      "description": "Separate parts, such as Home and Work",
+      "items": {
+        "type": "object",
+        "description": "",
+        "required": [
+          "name"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "description": {
+            "type": "string",
+            "description": "",
+            "maxLength": 500
+          }
+        },
+        "patternProperties": {
+          "^x_": {
+            "description": "Your own fields. Programs that do not know them keep out of their way"
+          }
+        },
+        "additionalProperties": true
+      }
+    },
+    "memories": {
+      "type": "array",
+      "items": {
+        "oneOf": [
+          {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 8000,
+            "description": "The short form: only the sentence"
+          },
+          {
+            "$ref": "#/$defs/memory"
+          }
+        ]
+      }
+    },
+    "conversations": {
+      "type": "array",
+      "description": "Chats, word for word",
+      "items": {
+        "type": "object",
+        "description": "",
+        "required": [
+          "messages"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": ""
+          },
+          "title": {
+            "type": "string",
+            "description": "",
+            "maxLength": 200
+          },
+          "date": {
+            "type": "string",
+            "description": "ISO 8601: 2026, 2026-12, 2026-12-30 or with a time and zone",
+            "pattern": "^\\d{4}(-\\d{2}(-\\d{2}(T\\d{2}:\\d{2}(:\\d{2}(\\.\\d+)?)?(Z|[+-]\\d{2}:\\d{2})?)?)?)?$"
+          },
+          "brain": {
+            "type": "string",
+            "description": "",
+            "maxLength": 80
+          },
+          "project": {
+            "type": "string",
+            "description": "",
+            "maxLength": 120
+          },
+          "summary": {
+            "type": "string",
+            "description": "",
+            "maxLength": 8000
+          },
+          "source": {
+            "type": "string",
+            "description": "Such as ChatGPT"
+          },
+          "messages": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "description": "",
+              "required": [
+                "role",
+                "text"
+              ],
+              "properties": {
+                "role": {
+                  "type": "string",
+                  "description": "",
+                  "enum": [
+                    "user",
+                    "assistant",
+                    "system",
+                    "tool"
+                  ]
+                },
+                "text": {
+                  "type": "string",
+                  "description": ""
+                },
+                "at": {
+                  "type": "string",
+                  "description": "ISO 8601: 2026, 2026-12, 2026-12-30 or with a time and zone",
+                  "pattern": "^\\d{4}(-\\d{2}(-\\d{2}(T\\d{2}:\\d{2}(:\\d{2}(\\.\\d+)?)?(Z|[+-]\\d{2}:\\d{2})?)?)?)?$"
+                }
+              },
+              "patternProperties": {
+                "^x_": {
+                  "description": "Your own fields. Programs that do not know them keep out of their way"
+                }
+              },
+              "additionalProperties": true
+            }
+          }
+        },
+        "patternProperties": {
+          "^x_": {
+            "description": "Your own fields. Programs that do not know them keep out of their way"
+          }
+        },
+        "additionalProperties": true
+      }
+    },
+    "projects": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "description": "",
+        "required": [
+          "name"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "description": {
+            "type": "string",
+            "description": "",
+            "maxLength": 8000
+          },
+          "brain": {
+            "type": "string",
+            "description": "",
+            "maxLength": 80
+          }
+        },
+        "patternProperties": {
+          "^x_": {
+            "description": "Your own fields. Programs that do not know them keep out of their way"
+          }
+        },
+        "additionalProperties": true
+      }
+    },
+    "relations": {
+      "type": "array",
+      "description": "Who or what is connected with whom",
+      "items": {
+        "type": "object",
+        "description": "",
+        "required": [
+          "subject",
+          "predicate",
+          "object"
+        ],
+        "properties": {
+          "subject": {
+            "type": "string",
+            "description": ""
+          },
+          "predicate": {
+            "type": "string",
+            "description": "Such as works_at"
+          },
+          "object": {
+            "type": "string",
+            "description": ""
+          },
+          "memory": {
+            "type": "string",
+            "description": "The id of the memory that says so"
+          }
+        },
+        "patternProperties": {
+          "^x_": {
+            "description": "Your own fields. Programs that do not know them keep out of their way"
+          }
+        },
+        "additionalProperties": true
+      }
+    }
+  },
+  "patternProperties": {
+    "^x_": {}
+  },
+  "additionalProperties": true,
+  "$defs": {
+    "memory": {
+      "type": "object",
+      "description": "One thing to remember. Only content is needed.",
+      "required": [
+        "content"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Stays the same when the memory is exported again",
+          "maxLength": 100
+        },
+        "content": {
+          "type": "string",
+          "description": "One statement that makes sense on its own",
+          "minLength": 1,
+          "maxLength": 8000
+        },
+        "kind": {
+          "type": "string",
+          "description": "What sort of thing it is",
+          "enum": [
+            "semantic",
+            "episodic",
+            "procedural",
+            "preference",
+            "goal",
+            "project",
+            "decision",
+            "code"
+          ],
+          "default": "semantic"
+        },
+        "topic": {
+          "type": "string",
+          "description": "Such as work, health, home or code",
+          "maxLength": 80
+        },
+        "tags": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 60
+          },
+          "maxItems": 20
+        },
+        "brain": {
+          "type": "string",
+          "description": "The name of the brain it belongs to. Left out: the first one",
+          "maxLength": 80
+        },
+        "project": {
+          "type": "string",
+          "description": "The name of a project",
+          "maxLength": 120
+        },
+        "status": {
+          "type": "string",
+          "description": "How sure it is. outdated means it was true once",
+          "enum": [
+            "confirmed",
+            "inferred",
+            "unverified",
+            "outdated"
+          ],
+          "default": "unverified"
+        },
+        "confidence": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "sensitivity": {
+          "type": "string",
+          "description": "Who should be careful with it",
+          "enum": [
+            "public",
+            "personal",
+            "confidential",
+            "restricted"
+          ],
+          "default": "personal"
+        },
+        "date": {
+          "type": "string",
+          "description": "When it happened or became true",
+          "pattern": "^\\d{4}(-\\d{2}(-\\d{2}(T\\d{2}:\\d{2}(:\\d{2}(\\.\\d+)?)?(Z|[+-]\\d{2}:\\d{2})?)?)?)?$"
+        },
+        "valid_to": {
+          "type": "string",
+          "description": "When it stopped being true",
+          "pattern": "^\\d{4}(-\\d{2}(-\\d{2}(T\\d{2}:\\d{2}(:\\d{2}(\\.\\d+)?)?(Z|[+-]\\d{2}:\\d{2})?)?)?)?$"
+        },
+        "created_at": {
+          "type": "string",
+          "description": "ISO 8601: 2026, 2026-12, 2026-12-30 or with a time and zone",
+          "pattern": "^\\d{4}(-\\d{2}(-\\d{2}(T\\d{2}:\\d{2}(:\\d{2}(\\.\\d+)?)?(Z|[+-]\\d{2}:\\d{2})?)?)?)?$"
+        },
+        "updated_at": {
+          "type": "string",
+          "description": "ISO 8601: 2026, 2026-12, 2026-12-30 or with a time and zone",
+          "pattern": "^\\d{4}(-\\d{2}(-\\d{2}(T\\d{2}:\\d{2}(:\\d{2}(\\.\\d+)?)?(Z|[+-]\\d{2}:\\d{2})?)?)?)?$"
+        },
+        "source": {
+          "type": "object",
+          "description": "Where it came from",
+          "required": [],
+          "properties": {
+            "app": {
+              "type": "string",
+              "description": "Such as ChatGPT, or the name of your script"
+            },
+            "type": {
+              "type": "string",
+              "description": "Such as manual, conversation or document"
+            },
+            "ref": {
+              "type": "string",
+              "description": "A link, file name or id"
+            }
+          },
+          "patternProperties": {
+            "^x_": {
+              "description": "Your own fields. Programs that do not know them keep out of their way"
+            }
+          },
+          "additionalProperties": true
+        },
+        "replaces": {
+          "type": "string",
+          "description": "The id of the memory this one takes the place of"
+        }
+      },
+      "patternProperties": {
+        "^x_": {
+          "description": "Your own fields. Programs that do not know them keep out of their way"
+        }
+      },
+      "additionalProperties": true
+    }
+  }
+}
