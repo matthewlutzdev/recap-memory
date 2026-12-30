@@ -2,6 +2,8 @@
 
 <a href="https://recapmemory.com"><img src="pictures/hero.webp" width="100%" alt="The front page of Recap Memory: a brain made of thousands of coloured particles above a moving sea of light, next to the words One memory for every AI you use"></a>
 
+<p align="center"><a href="https://recapmemory.com/demo"><b>▶ Watch the 24 second demo</b></a></p>
+
 # Recap Memory
 
 **One memory for every AI you use.**<br>
