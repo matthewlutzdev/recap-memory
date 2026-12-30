@@ -47,6 +47,13 @@ recap-memory brain add my.brain "The NAS is called Otto"
 recap-memory brain ask my.brain "what is the NAS called"
 ```
 
+**Tell it who you are:** values, morals, beliefs, boundaries, what an AI may do alone, 28 sides in all.
+
+```sh
+recap-memory brain add my.brain "Honesty before kindness" --aspect values
+recap-memory brain add my.brain "Never bring up my brother" --aspect boundaries
+```
+
 **Pictures, documents and code fit in too** (from version 0.4):
 
 ```sh

@@ -18,6 +18,12 @@ const brain = {
   things: [{ id: "heron", name: "heron", type: "computer", also: ["the media server"] }, { id: "otto", name: "Otto", type: "computer", also: ["the NAS"], description: "Four disks, in the cellar" }],
   memories: [
     "The router is in the hall cupboard",
+    { id: "v1", content: "Honesty before kindness", aspect: "values", by: "sam" },
+    { id: "v2", content: "I never read other people's mail, even when I could", aspect: "morals", by: "sam" },
+    { id: "v3", content: "I believe that most people mean well", aspect: "beliefs", sensitivity: "confidential", by: "sam" },
+    { id: "v4", content: "Never bring up my brother", aspect: "boundaries", pinned: true, by: "sam" },
+    { id: "v5", content: "An AI may look at the servers alone. It asks before it changes anything", aspect: "permissions", pinned: true, by: "sam" },
+    { id: "v6", content: "Short answers, and tell me when I am wrong", aspect: "communication", by: "sam" },
     { id: "m1", content: "The NAS is called Otto and stands in the cellar", kind: "semantic", topic: "tech", tags: ["network"], brain: "Lab", status: "confirmed", confidence: 1, importance: 0.8, sensitivity: "personal", pinned: true, date: "2026-11-02", created_at: "2026-11-02T19:12:00-06:00", by: "sam", things: ["otto"], files: ["map"], place: { name: "Cellar" }, source: { type: "manual" } },
     { id: "m2", content: "Backups run every night at 03:00", kind: "procedural", brain: "Lab", project: "Backups", date: "2026-12-01", updated_at: "2026-12-01T09:30:00-06:00", by: "coder", model: "example-model-8b", replaces: "m0", links: ["m1", "m3"], from: { conversation: "c1", message: "c1-2" }, history: [{ content: "Backups run every Sunday", at: "2026-11-20", by: "sam" }] },
     { id: "m0", content: "Backups run every Sunday", brain: "Lab", project: "Backups", status: "outdated", date: "2026-11-20", valid_to: "2026-12-01" },

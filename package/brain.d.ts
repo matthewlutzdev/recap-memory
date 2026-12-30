@@ -4,12 +4,14 @@ export interface Agent extends Own { id: string; type: "person" | "assistant" | 
 export interface Code { language?: string; path?: string; repository?: string; commit?: string; lines?: string }
 export interface Place { name?: string; latitude?: number; longitude?: number }
 export interface Memory extends Own {
-  id?: string; content: string; kind?: "semantic" | "episodic" | "procedural" | "preference" | "goal" | "project" | "decision" | "code"; topic?: string; tags?: string[]; language?: string; brain?: string; project?: string;
+  id?: string; content: string; kind?: "semantic" | "episodic" | "procedural" | "preference" | "goal" | "project" | "decision" | "code"; topic?: string; /** Which side of the person it tells. */ aspect?: Aspect; tags?: string[]; language?: string; brain?: string; project?: string;
   status?: "confirmed" | "inferred" | "unverified" | "outdated"; confidence?: number; importance?: number; sensitivity?: Sensitivity; pinned?: boolean; archived?: boolean; keep?: "long" | "short";
   date?: string; valid_to?: string; expires_at?: string; created_at?: string; updated_at?: string; /** The id of an agent. */ by?: string; model?: string;
   source?: { app?: string; type?: string; url?: string }; from?: { conversation?: string; message?: string; file?: string }; replaces?: string; links?: string[]; files?: string[]; things?: string[]; code?: Code; place?: Place;
   history?: { content: string; at?: string; by?: string; reason?: string }[];
 }
+export type Aspect = "identity" | "story" | "personality" | "strengths" | "weaknesses" | "culture" | "values" | "morals" | "beliefs" | "faith" | "politics" | "boundaries" | "permissions" | "privacy" | "sensitive" | "communication" | "decisions" | "learning" | "humor" | "people" | "work" | "routines" | "health" | "money" | "goals" | "dreams" | "motivation" | "fears" | (string & {});
+export const ASPECTS: Aspect[];
 export type Sensitivity = "public" | "personal" | "confidential" | "restricted";
 export interface Message extends Own { id?: string; role: "user" | "assistant" | "system" | "tool"; text?: string; at?: string; by?: string; model?: string; reply_to?: string; files?: string[]; tool_calls?: { id?: string; name: string; input?: unknown; output?: unknown }[]; tokens?: { input?: number; output?: number } }
 export interface Conversation extends Own { id?: string; title?: string; date?: string; ended_at?: string; brain?: string; project?: string; topic?: string; tags?: string[]; summary?: string; source?: string; url?: string; model?: string; language?: string; sensitivity?: Sensitivity; continues?: string; messages: Message[] }

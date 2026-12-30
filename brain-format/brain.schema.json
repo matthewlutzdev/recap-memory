@@ -338,6 +338,41 @@
           "description": "Such as work, health, home or coding",
           "maxLength": 80
         },
+        "aspect": {
+          "type": "string",
+          "maxLength": 40,
+          "description": "Which side of the person it tells, if it is about who they are",
+          "examples": [
+            "identity",
+            "story",
+            "personality",
+            "strengths",
+            "weaknesses",
+            "culture",
+            "values",
+            "morals",
+            "beliefs",
+            "faith",
+            "politics",
+            "boundaries",
+            "permissions",
+            "privacy",
+            "sensitive",
+            "communication",
+            "decisions",
+            "learning",
+            "humor",
+            "people",
+            "work",
+            "routines",
+            "health",
+            "money",
+            "goals",
+            "dreams",
+            "motivation",
+            "fears"
+          ]
+        },
         "tags": {
           "type": "array",
           "items": {

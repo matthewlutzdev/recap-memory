@@ -17,6 +17,7 @@ const HELP = `Recap Memory: one memory for the AI agents on your computer.
   npx recap-memory brain check FILE   Is it a valid .brain file, and what is in it
   npx recap-memory brain ask FILE "where do we live?"
   npx recap-memory brain add FILE "We never deploy on Fridays"
+  npx recap-memory brain add FILE "Honesty first" --aspect values       Who you are
   npx recap-memory brain attach FILE photo.jpg "Our garden gate"     A picture, a document or code
   npx recap-memory brain unpack FILE FOLDER   Take the pictures and files out
   npx recap-memory brain convert OLD NEW      From .json to .brain
@@ -40,7 +41,7 @@ const err = (t) => console.error(t), clean = (t) => String(t ?? "").replace(/[\u
 class Wrong extends Error {}
 
 async function main() {
-  let o; try { o = parseArgs({ allowPositionals: true, options: { as: { type: "string" }, key: { type: "boolean" }, yes: { type: "boolean", short: "y" }, "read-only": { type: "boolean" }, help: { type: "boolean", short: "h" }, version: { type: "boolean", short: "v" } } }); } catch (e) { throw new Wrong(e.message); }
+  let o; try { o = parseArgs({ allowPositionals: true, options: { as: { type: "string" }, key: { type: "boolean" }, yes: { type: "boolean", short: "y" }, "read-only": { type: "boolean" }, aspect: { type: "string" }, help: { type: "boolean", short: "h" }, version: { type: "boolean", short: "v" } } }); } catch (e) { throw new Wrong(e.message); }
   const { values: v, positionals: [what = "help", ...rest] } = o;
   if (v.version) return console.log(JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version);
   if (v.help || what === "help") return console.log(HELP);
@@ -101,9 +102,10 @@ async function brain([how, file, ...more], v) {
   }
   if (!["check", "ask", "add", "attach", "unpack", "convert", "mcp", "save"].includes(how) || !file) throw new Wrong("Write: brain check, ask, add, attach, unpack, convert, mcp or save, and then the file. Or: brain speed.");
   if (["ask", "add", "attach", "unpack", "convert"].includes(how) && !said) throw new Wrong(`Write something after the file.`);
-  const { FORMAT, addTo, attach, newBrain, readBrain, searchBrain, serveBrain, store, unpack } = await import("../lib/brain.js");
+  const { ASPECTS, FORMAT, addTo, attach, newBrain, readBrain, searchBrain, serveBrain, store, unpack } = await import("../lib/brain.js");
   if (how === "mcp") return serveBrain(file, { readOnly: v["read-only"] });
-  if (how === "add") return err(addTo(file, said) ? "Remembered." : "That was in it already.");
+  if (v.aspect !== undefined && !ASPECTS.includes(v.aspect)) throw new Wrong(`--aspect can be: ${ASPECTS.join(", ")}.`);
+  if (how === "add") return err(addTo(file, said, new Date(), { aspect: v.aspect }) ? "Remembered." : "That was in it already.");
   if (how === "attach") return err(({ code: "The code is in it now.", file: "It is in the brain now." })[attach(file, more[0], more.slice(1).join(" "))] ?? "That was in it already.");
   if (how === "unpack") { const names = unpack(file, more[0]); return err(names.length ? `Wrote ${names.map(clean).join(", ")} to ${more[0]}.` : "There are no pictures or files in it."); }
   if (how === "ask") { console.log(searchBrain(readBrain(file), said).map((m) => `- ${clean(m.text)}  (${[m.date, m.chat !== undefined && `${m.who === "user" ? "you" : clean(m.model || "AI")}, in “${clean(m.chat)}”`, m.file && clean(m.file)].filter(Boolean).join(", ") || "memory"})`).join("\n") || "Nothing about this."); return; }

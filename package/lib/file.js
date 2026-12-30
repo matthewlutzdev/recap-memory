@@ -1,5 +1,5 @@
 /** The .brain format for your own program: import { readBrain, writeBrain } from "recap-memory/brain" */
-export { FORMAT, SCHEMA, newBrain, problems, readBrain, searchBrain, fileOf, unpack } from "./brain.js";
+export { ASPECTS, FORMAT, SCHEMA, newBrain, problems, readBrain, searchBrain, fileOf, unpack } from "./brain.js";
 import { createHash } from "node:crypto";
 import { problems, store } from "./brain.js";
 

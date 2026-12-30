@@ -153,6 +153,10 @@ Your brain starts as one dot. Everything you tell it makes it grow, until each p
 <td width="50%"><img src="pictures/brains.webp" alt="Three brains made of coloured particles, floating in space, with streams of light between them"><br><b>A brain for each part of life.</b> Keep work and family apart, and choose which app may look into which.</td>
 <td width="50%"><img src="pictures/connections.webp" alt="The list of AI apps, three of them connected"><br><b>You decide who sees what.</b> Every app has its own access, and you can end it at any time.</td>
 </tr>
+<tr>
+<td width="50%"><img src="pictures/memories.webp" alt="Memories as tiles, one for each topic, with how many there are"><br><b>Nothing to read.</b> What it knows, sorted by itself, one tap away.</td>
+<td width="50%"><img src="pictures/export.webp" alt="The Export page: one button that downloads my.brain, and three steps to run it at home"><br><b>Take it all with you.</b> One file with everything, and three steps to run it at home, offline.</td>
+</tr>
 </table>
 <p align="center"><sub>Pictures of the real product, filled with made-up data.</sub></p>
 
@@ -162,7 +166,7 @@ Your brain starts as one dot. Everything you tell it makes it grow, until each p
 
 ## .brain: one file format for AI memory
 
-[`.brain`](brain-format) is one open file for everything an AI remembers: memories, chats, pictures, code, times, and which person, agent and model said it. Free for any app.
+[`.brain`](brain-format) is one open file for everything an AI remembers: who you are, with your values, beliefs and boundaries, your memories, chats, pictures and code, and which person, agent and model said it. Free for any app.
 
 ```json
 { "format": "recap.brain/2", "memories": ["I am allergic to peanuts"] }
