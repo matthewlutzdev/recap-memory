@@ -18,4 +18,4 @@ node bin/recap-memory.js home ../brain-format/examples/john-doe.brain
 - No new packages, and nothing that contacts a server unless the user asks for it.
 - `lib/engine.json`, `test/engine-cases.json` and `home/brain.js` are made from the online service, so changes there get lost. Tell us in an issue instead.
 
-The [file format](https://github.com/matthewlutzdev/brain-format) and the online service are not in this repository. For anything about security, read [SECURITY.md](SECURITY.md) first.
+The [file format](https://github.com/matthewlutzdev/brain-format) has a repository of its own, and the code of the online service is not public. For anything about security, read [SECURITY.md](SECURITY.md) first.
