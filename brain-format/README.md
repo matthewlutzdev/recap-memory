@@ -1,5 +1,7 @@
 # .brain
 
+> The format now has a [repository of its own](https://github.com/matthewlutzdev/brain-format). This copy is for the tests here.
+
 **One open file for everything an AI remembers.** Free for any app, any agent, any model. Version `recap.brain/2`.
 
 ```json

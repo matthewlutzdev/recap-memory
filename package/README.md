@@ -146,7 +146,7 @@ brain.agents = [...(brain.agents ?? []), { id: "me", type: "person", name: "Sam"
 writeBrain("my.brain", brain);
 ```
 
-With types for every field. The [format](https://github.com/matthewlutzdev/recap-memory/tree/main/brain-format) is open, and free for any app.
+With types for every field. The [format](https://github.com/matthewlutzdev/brain-format) is open, and free for any app.
 
 ## Different agents, different brains
 

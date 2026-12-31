@@ -9,7 +9,7 @@
 **One memory for every AI you use.**<br>
 Online for all your apps, or offline in one file for your home lab.
 
-[**Start free at recapmemory.com**](https://recapmemory.com) &nbsp;·&nbsp; [Benchmarks](https://recapmemory.com/benchmarks) &nbsp;·&nbsp; [Home lab](https://recapmemory.com/home-lab) &nbsp;·&nbsp; [Guides](https://recapmemory.com/guides) &nbsp;·&nbsp; [Documentation](https://recapmemory.com/docs) &nbsp;·&nbsp; [Pricing](https://recapmemory.com/pricing) &nbsp;·&nbsp; [Privacy](https://recapmemory.com/privacy) &nbsp;·&nbsp; [Contact](https://recapmemory.com/contact)
+[**Start free at recapmemory.com**](https://recapmemory.com) &nbsp;·&nbsp; [Benchmarks](https://recapmemory.com/benchmarks) &nbsp;·&nbsp; [Developers](https://recapmemory.com/developers) &nbsp;·&nbsp; [Guides](https://recapmemory.com/guides) &nbsp;·&nbsp; [Documentation](https://recapmemory.com/docs) &nbsp;·&nbsp; [Pricing](https://recapmemory.com/pricing) &nbsp;·&nbsp; [Privacy](https://recapmemory.com/privacy) &nbsp;·&nbsp; [Contact](https://recapmemory.com/contact)
 
 </div>
 
@@ -77,7 +77,7 @@ recap-memory brain speed               # measure it on your own machine
 | 10,000 | 59 ms | 2.4 ms |
 | 100,000 | 399 ms | 30 ms |
 
-Pull the network cable, and it still works. It matches words and not meaning, which the online memory does as well. [Everything about it](package), and its [open file format](brain-format).
+Pull the network cable, and it still works. It matches words and not meaning, which the online memory does as well. [Everything about it](package), its [open file format](https://github.com/matthewlutzdev/brain-format), and [setup for Ollama, Open WebUI, Home Assistant, n8n and Docker](https://recapmemory.com/developers).
 
 ## Connect it in a minute
 
@@ -166,7 +166,7 @@ Your brain starts as one dot. Everything you tell it makes it grow, until each p
 
 ## .brain: one file format for AI memory
 
-[`.brain`](brain-format) is one open file for everything an AI remembers: who you are, with your values, beliefs and boundaries, your memories, chats, pictures and code, and which person, agent and model said it. Free for any app.
+[`.brain`](https://github.com/matthewlutzdev/brain-format) is one open file for everything an AI remembers: who you are, with your values, beliefs and boundaries, your memories, chats, pictures and code, and which person, agent and model said it. Free for any app.
 
 ```json
 { "format": "recap.brain/2", "memories": ["I am allergic to peanuts"] }
@@ -199,7 +199,7 @@ More in [Is AI memory private?](https://recapmemory.com/guides/ai-memory-privacy
 
 ## What is in this repository
 
-The [benchmark data](benchmarks), the open source [package](package) with the offline version, the [file format](brain-format), plugins, guides, examples, pictures, and [`server.json`](server.json) for the official MCP registry. The service itself runs at [recapmemory.com](https://recapmemory.com), and its source code is not public. Ideas and corrections to the guides are welcome as an issue. For anything about your account, use the [contact page](https://recapmemory.com/contact), because everybody can read what is written here.
+The [benchmark data](benchmarks), the open source [package](package) with the offline version, the [file format](https://github.com/matthewlutzdev/brain-format), plugins, guides, examples, pictures, and [`server.json`](server.json) for the official MCP registry. The service itself runs at [recapmemory.com](https://recapmemory.com), and its source code is not public. Ideas and corrections to the guides are welcome as an issue. For anything about your account, use the [contact page](https://recapmemory.com/contact), because everybody can read what is written here.
 
 <div align="center"><br>
 
