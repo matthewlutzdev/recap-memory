@@ -5,9 +5,10 @@
 | | Offline | Online |
 |---|---|---|
 | **Good for** | Home labs, local models, private machines | The same memory in Claude, ChatGPT, your phone and your computer |
-| **Where it lives** | One `.brain` file on your disk | Encrypted at [recapmemory.com](https://recapmemory.com). We hold the key |
+| **Where it lives** | One `.brain` file on your disk, with a password if you like | Encrypted at [recapmemory.com](https://recapmemory.com). We hold the key |
 | **Internet** | Only to install it | Yes |
 | **Account** | None | Free for 1 GB, no card |
+| **Dashboard** | `recap-memory home`, on your own computer | recapmemory.com |
 | **Search** | Matches words | Matches words and meaning |
 | **Start** | `npx recap-memory brain add my.brain "..."` | `npx recap-memory connect` |
 
@@ -17,7 +18,7 @@ You can move between the two at any time, in both directions.
 
 | | |
 |---|---|
-| Size of the download | about 30 kB |
+| Size of the download | about 60 kB |
 | Other packages it installs | 0 |
 | Accounts, keys or models needed offline | 0 |
 | Agents it connects with one command | 8 |
@@ -83,7 +84,45 @@ With a local model, nothing leaves your house. If the agent uses a model online,
 recap-memory brain ask john-doe.brain "What is Leo allergic to?"
 ```
 
-**Its limits.** It matches words, so "car" does not find "Volvo". The file is not encrypted, but only your user can open it. If two agents save at the very same moment, one of the two memories can be lost.
+**Its limits.** It matches words, so "car" does not find "Volvo". Without a password the file is not encrypted, and only your user can open it. If two agents that each start their own `brain mcp` save at the very same moment, one of the two memories can be lost. With the dashboard running they use one server, and nothing is lost.
+
+## Your own dashboard at home
+
+From version 0.5. One command, and nothing else to install:
+
+```sh
+recap-memory home my.brain
+```
+
+![The dashboard with a made-up person: a brain of particles, the number of memories, chats and files, and the newest memories](https://raw.githubusercontent.com/matthewlutzdev/recap-memory/main/pictures/home-lab.webp)
+
+You choose what is on it. Add or remove a part at any time, and nothing is deleted:
+
+| Part | What it does |
+|---|---|
+| **Memory** | Add, search, change, mark as outdated, delete and undo |
+| **Chats** | Read and search the chats your agents saved |
+| **Vault** | Pictures, documents and code, up to 25 MB each |
+| **Encryption** | A password for the whole file, and locking by itself |
+| **MCP server** | A key for each agent. Look only, or look and add. Take one away without touching the others |
+| **Local docs** | The handbook, and your own documents, without internet |
+| **Backups** | A copy before the first change of a day. Put one back, bring a brain in, save it |
+
+It listens to your own computer only, needs a sign-in, and never asks the internet for anything. The handbook inside shows how to run it as a service, behind your own HTTPS address, and with Docker.
+
+### Encryption, and its limits
+
+```sh
+recap-memory brain lock my.brain      # and unlock
+```
+
+The whole file is encrypted with AES-256-GCM, with a key that scrypt makes from your password. Both come with Node.
+
+- **It helps** if somebody gets the disk, the computer or a copy of the file.
+- **It does not help** against programs that run as you while the file is open, or against a weak password.
+- **If you forget the password, the memory is gone.** Nobody can open it, and we cannot either.
+- Copies from before the password stay readable until you delete them. The dashboard offers to. Traces of them can stay on the disk, so encrypt the disk as well.
+- With `--host` you can open the dashboard to your network. That connection is not encrypted. Put HTTPS in front of it, or use an SSH tunnel.
 
 ## Online, for every app
 

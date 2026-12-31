@@ -68,8 +68,13 @@ npm install -g recap-memory
 recap-memory brain add my.brain "The NAS is called Otto"
 recap-memory brain ask my.brain "what is the NAS called"
 recap-memory brain mcp my.brain        # a local MCP server
+recap-memory home my.brain             # your own dashboard, from version 0.5
 recap-memory brain speed               # measure it on your own machine
 ```
+
+![The dashboard at home, with a made-up person](pictures/home-lab.webp)
+
+**Your own dashboard.** Memory, chats, vault, encryption, MCP server, local docs and backups. Choose which of them are on it, and add or remove them at any time. The file can have a password: AES-256-GCM, and [what that does not protect against](package#encryption-and-its-limits).
 
 | Memories in the file | First search | Every next one |
 |--:|--:|--:|

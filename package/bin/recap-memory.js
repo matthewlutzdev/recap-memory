@@ -14,12 +14,14 @@ const HELP = `Recap Memory: one memory for the AI agents on your computer.
   npx recap-memory remember "We never deploy on Fridays"
 
   A memory in one file, without an account and without internet:
+  npx recap-memory home [FILE]        Your own dashboard: memory, vault, encryption, MCP server, docs
   npx recap-memory brain check FILE   Is it a valid .brain file, and what is in it
   npx recap-memory brain ask FILE "where do we live?"
   npx recap-memory brain add FILE "We never deploy on Fridays"
   npx recap-memory brain add FILE "Honesty first" --aspect values       Who you are
   npx recap-memory brain attach FILE photo.jpg "Our garden gate"     A picture, a document or code
   npx recap-memory brain unpack FILE FOLDER   Take the pictures and files out
+  npx recap-memory brain lock FILE    Encrypt it with a password. unlock: take the password off
   npx recap-memory brain convert OLD NEW      From .json to .brain
   npx recap-memory brain mcp FILE     A local MCP server for any agent. --read-only: it cannot add
   npx recap-memory brain speed       How fast the search is on this computer
@@ -34,6 +36,7 @@ Agents: claude-code, codex, cursor, vscode, gemini, opencode, windsurf, lmstudio
   --as NAME     Use a sign-in of its own, so that an agent can see other brains than the rest
   --key         With login: paste an access key instead of using the browser
   --yes         Do not ask before connecting
+  --port, --host, --quiet   With home: another port, another address of this computer, no browser
 
 The memory itself is online at recapmemory.com, encrypted, with the key held by the service.`;
 
@@ -41,7 +44,7 @@ const err = (t) => console.error(t), clean = (t) => String(t ?? "").replace(/[\u
 class Wrong extends Error {}
 
 async function main() {
-  let o; try { o = parseArgs({ allowPositionals: true, options: { as: { type: "string" }, key: { type: "boolean" }, yes: { type: "boolean", short: "y" }, "read-only": { type: "boolean" }, aspect: { type: "string" }, help: { type: "boolean", short: "h" }, version: { type: "boolean", short: "v" } } }); } catch (e) { throw new Wrong(e.message); }
+  let o; try { o = parseArgs({ allowPositionals: true, options: { as: { type: "string" }, key: { type: "boolean" }, yes: { type: "boolean", short: "y" }, "read-only": { type: "boolean" }, aspect: { type: "string" }, port: { type: "string" }, host: { type: "string" }, quiet: { type: "boolean" }, help: { type: "boolean", short: "h" }, version: { type: "boolean", short: "v" } } }); } catch (e) { throw new Wrong(e.message); }
   const { values: v, positionals: [what = "help", ...rest] } = o;
   if (v.version) return console.log(JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version);
   if (v.help || what === "help") return console.log(HELP);
@@ -50,6 +53,13 @@ async function main() {
   if (what === "mcp") return (await import("../lib/bridge.js")).bridge({ profile });
 
   if (what === "brain") return brain(rest, v);
+  if (what === "home") {
+    const port = v.port === undefined ? 7722 : Number(v.port); if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Wrong("--port has to be a number up to 65535.");
+    const { openHome } = await import("../lib/home.js"), home = await openHome({ file: rest[0], port, host: v.host });
+    err(`Your dashboard:\n\n  ${home.url}\n\nThe end of that address is your sign-in. Do not share it.\nYour memory: ${home.file}\n${v.host && !/^(127\.|localhost$|::1$)/.test(v.host) ? `Others who reach ${v.host} can try to get in, and the connection is not encrypted. Use this only in a network you trust.\n` : ""}Stop with Ctrl+C.`);
+    for (const stop of ["SIGINT", "SIGTERM"]) process.once(stop, () => { home.close(); setTimeout(() => process.exit(0), 200); });
+    if (!v.quiet && process.stdout.isTTY) (await import("../lib/login.js")).openBrowser(home.first); return;
+  }
 
   const { RecapMemory, SITE, safeSite } = await import("../lib/client.js"), memory = () => new RecapMemory({ profile: v.as });
   const signIn = async () => {
@@ -100,9 +110,15 @@ async function brain([how, file, ...more], v) {
     console.log(`${"Memories".padStart(9)}  First search  Every next one`); for (const r of speed()) console.log(`${r.memories.toLocaleString("en").padStart(9)}  ${ms(r.first).padStart(12)}  ${ms(r.after).padStart(14)}`);
     return console.log(`\n${clean(cpus()[0]?.model ?? "This computer").trim()}, Node ${process.versions.node}. Made-up memories, no internet.`);
   }
-  if (!["check", "ask", "add", "attach", "unpack", "convert", "mcp", "save"].includes(how) || !file) throw new Wrong("Write: brain check, ask, add, attach, unpack, convert, mcp or save, and then the file. Or: brain speed.");
+  if (!["check", "ask", "add", "attach", "unpack", "convert", "mcp", "save", "lock", "unlock"].includes(how) || !file) throw new Wrong("Write: brain check, ask, add, attach, unpack, convert, lock, unlock, mcp or save, and then the file. Or: brain speed.");
   if (["ask", "add", "attach", "unpack", "convert"].includes(how) && !said) throw new Wrong(`Write something after the file.`);
-  const { ASPECTS, FORMAT, addTo, attach, newBrain, readBrain, searchBrain, serveBrain, store, unpack } = await import("../lib/brain.js");
+  const { ASPECTS, FORMAT, addTo, attach, lockedFile, lockFile, newBrain, openLocked, readBrain, searchBrain, serveBrain, store, unlockFile, unpack } = await import("../lib/brain.js");
+  if (lockedFile(file)) {
+    const given = process.env.RECAP_BRAIN_PASSWORD; if (!given && how === "mcp") throw new Error("This file is locked. Use the MCP server of the dashboard (recap-memory home), or set RECAP_BRAIN_PASSWORD.");
+    openLocked(file, given ?? await secret("Password: "));
+  }
+  if (how === "lock") { if (!process.stdin.isTTY && lockedFile(file)) throw new Wrong("It has a password already."); const one = await secret("New password, at least 10 characters: "); if (process.stdin.isTTY && one !== await secret("Once more: ")) throw new Wrong("The two are different."); lockFile(file, one); return err("Encrypted. If you forget the password, nobody can open it again."); }
+  if (how === "unlock") { if (!lockedFile(file)) return err("It has no password."); unlockFile(file); return err("It has no password now. Everybody who gets the file can read it."); }
   if (how === "mcp") return serveBrain(file, { readOnly: v["read-only"] });
   if (v.aspect !== undefined && !ASPECTS.includes(v.aspect)) throw new Wrong(`--aspect can be: ${ASPECTS.join(", ")}.`);
   if (how === "add") return err(addTo(file, said, new Date(), { aspect: v.aspect }) ? "Remembered." : "That was in it already.");
