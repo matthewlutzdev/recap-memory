@@ -18,7 +18,7 @@ You can move between the two at any time, in both directions.
 
 | | |
 |---|---|
-| Size of the download | about 75 kB |
+| Size of the download | about 80 kB |
 | Other packages it installs | 0 |
 | Accounts, keys or models needed offline | 0 |
 | Agents it connects with one command | 8 |
@@ -104,7 +104,7 @@ Import a newer export later, and only what is new comes in.
 recap-memory brain ask john-doe.brain "What is Leo allergic to?"
 ```
 
-**Its limits.** It matches words, so "car" does not find "Volvo". Without a password the file is not encrypted, and only your user can open it. Several agents can use one file at once: they take turns saving, so nothing is lost. If you change the file by hand at the very same moment, whoever saves last wins.
+**Its limits.** It matches words, so "car" does not find "Volvo", unless you turn on [search by meaning](#search-by-meaning-if-you-want-it). Without a password the file is not encrypted, and only your user can open it. Several agents can use one file at once: they take turns saving, so nothing is lost. If you change the file by hand at the very same moment, whoever saves last wins.
 
 ## Your own dashboard at home
 
@@ -131,6 +131,26 @@ You choose what is on it. Add or remove a part at any time, and nothing is delet
 | **Backups** | A copy before the first change of a day. Put one back, bring a brain in, save it |
 
 It listens to your own computer only, needs a sign-in, and never asks the internet for anything. The handbook inside shows how to run it as a service, behind your own HTTPS address, and with Docker.
+
+### Search by meaning, if you want it
+
+The search looks for words. With [Ollama](https://ollama.com) on your computer it also finds what you mean, in many languages: "car" finds the Volvo, and "Wie heißt meine Frau?" finds "Sam's wife is called Mia".
+
+```sh
+ollama pull embeddinggemma
+```
+
+Then turn it on under **Your site**. The right memory was among the first three, out of 52 memories:
+
+| Questions | Words only | With `embeddinggemma` | With `nomic-embed-text` |
+|---|--:|--:|--:|
+| With the same words | 10 of 10 | 10 of 10 | 10 of 10 |
+| With other words | 1 of 20 | 18 of 20 | 19 of 20 |
+| In 15 other languages | 1 of 15 | 14 of 15 | 5 of 15 |
+
+A small test of our own. [Run it yourself](https://github.com/matthewlutzdev/recap-memory/tree/main/benchmarks/home-search). One search took about 35 ms on 4 processor cores without a graphics card, almost all of it the model.
+
+It only accepts an address in your own network, so no memory goes to the internet. It works for the dashboard and for agents that use its MCP server, not for `brain mcp`. What it computes lies beside your file in `my.brain.meaning`, with the same password, and can be deleted at any time.
 
 ### Encryption, and its limits
 

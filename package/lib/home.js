@@ -5,6 +5,7 @@ import { homedir } from "node:os";
 import { basename, dirname, extname, join, resolve } from "node:path";
 import { addTo, alone, answers, ASPECTS, attachData, fileOf, forgetKey, idOf, isOpen, lockedFile, lockFile, merge, newBrain, openLocked, pack, parse, problems, readBrain, replace, searchBrain, store, unlockFile } from "./brain.js";
 import { fromExport } from "./exports.js";
+import { atHome, meaning } from "./meaning.js";
 import { LABEL, topicOf, topicsOf } from "./topics.js";
 import { goodPassword, isLocked, keyFor, same, unseal } from "./vault.js";
 import { isZip, unzip } from "./zip.js";
@@ -45,7 +46,7 @@ export async function openHome({ file, port = 7722, host = "127.0.0.1", choices 
   if (!existsSync(path)) store(path, newBrain());
   if (!lockedFile(path)) readBrain(path);                       // says what is wrong with it before anything starts
   c.file = path; choices.save();
-  const mcp = answers(path); let used = now(), gone = [], wrong = [], once = randomBytes(32).toString("base64url");          // the browser is opened with this one: other users of the computer can see how programs were started
+  const mcp = answers(path), sense = meaning(path, mcp.now, c.meaning); let used = now(), gone = [], wrong = [], once = randomBytes(32).toString("base64url");          // the browser is opened with this one: other users of the computer can see how programs were started
 
   const names = () => existsSync(copies) ? readdirSync(copies).filter((n) => /^\d{4}-\d\d-\d\d[\w.-]*\.brain$/.test(n)).sort().reverse() : [];
   /** A copy of the file as it lies there: if it is locked, so is the copy. */
@@ -55,7 +56,7 @@ export async function openHome({ file, port = 7722, host = "127.0.0.1", choices 
   };
   /** Before the first change of a day there is always a copy. */
   const before = () => { const last = names()[0]; if (!last || last.slice(0, 10) !== new Date(now()).toISOString().slice(0, 10)) copy(); };
-  const lock = () => { forgetKey(path); mcp.forget(); gone = []; };
+  const lock = () => { forgetKey(path); mcp.forget(); sense.forget(); gone = []; };
   const awake = () => { if (c.autolock && lockedFile(path) && isOpen(path) && now() - used > c.autolock * 60000) lock(); };
   const timer = setInterval(awake, 15000); timer.unref();
   const change = (fn) => alone(path, () => { before(); const b = readBrain(path), r = fn(b); const bad = problems(b); if (bad.length) throw new No(400, bad[0]); store(path, b); return r; });
@@ -64,7 +65,7 @@ export async function openHome({ file, port = 7722, host = "127.0.0.1", choices 
   const wordsOf = (o, k, most) => { const v = o?.[k]; if (!text(v)) throw new No(400, "Write something first."); if (v.length > most) throw new No(400, `This can have up to ${most.toLocaleString("en")} characters.`); return v.trim(); };
 
   const state = () => {
-    const locked = lockedFile(path), open = isOpen(path), base = { version: VERSION, file: path, size: statSync(path).size, locked, open, parts: c.parts, all: PARTS, name: c.name, theme: c.theme, autolock: c.autolock, keep: c.keep, site: c.site, port: address.port, mcp: c.parts.includes("mcp"), started: new Date(started).toISOString(), copies: names().length, last_copy: names()[0]?.slice(0, 10), agents: c.agents.map(({ hash: _, ...a }) => a), node: process.execPath, program: process.argv[1] };
+    const locked = lockedFile(path), open = isOpen(path), base = { version: VERSION, file: path, size: statSync(path).size, locked, open, parts: c.parts, all: PARTS, name: c.name, theme: c.theme, autolock: c.autolock, keep: c.keep, site: c.site, port: address.port, mcp: c.parts.includes("mcp"), started: new Date(started).toISOString(), copies: names().length, last_copy: names()[0]?.slice(0, 10), agents: c.agents.map(({ hash: _, ...a }) => a), meaning: sense.state() || null, node: process.execPath, program: process.argv[1] };
     if (!open) return base; const b = mcp.now(), sides = {}; for (const m of b.memories) if (m?.aspect) sides[m.aspect] = (sides[m.aspect] ?? 0) + 1;
     return { ...base, memories: b.memories.length, chats: b.conversations?.length ?? 0, files: b.files?.length ?? 0, sides, topics: topicsOf(b), aspects: ASPECTS, newest: b.memories.slice(-5).reverse().map((m) => shown(m, b)) };
   };
@@ -80,9 +81,10 @@ export async function openHome({ file, port = 7722, host = "127.0.0.1", choices 
       if (o.site !== undefined) { const s = String(o.site).trim().replace(/\/$/, ""); if (s && !/^https:\/\/[a-z0-9.-]+(:\d{1,5})?$/i.test(s)) throw new No(400, "Write it like https://brain.example.home"); next.site = s.toLowerCase(); }
       Object.assign(c, next); choices.save(); return state();
     },
-    "GET /api/memories": ({ u }) => {
-      const b = mcp.now(), q = (u.searchParams.get("q") ?? "").trim(), side = u.searchParams.get("aspect") ?? "", topic = u.searchParams.get("topic") ?? "", from = Math.max(0, Number(u.searchParams.get("offset")) || 0); let list = b.memories;
-      if (q) { const hit = searchBrain({ ...b, conversations: [], files: [] }, q, { limit: 200, chats: false, outdated: true }).map((x) => x.text), by = new Map(list.map((m) => [typeof m === "string" ? m : m.content, m])); list = hit.map((t) => by.get(t)).filter(Boolean); } else list = list.slice().reverse();
+    "PUT /api/meaning": async ({ o }) => { const next = o.model ? { url: atHome(o.url), model: String(o.model).trim() } : null; if (next && !/^[\w.:/-]{1,100}$/.test(next.model)) throw new No(400, "This is not the name of a model."); await sense.choose(next); c.meaning = next; choices.save(); return state(); },
+    "GET /api/memories": async ({ u }) => {
+      const q = (u.searchParams.get("q") ?? "").trim(), near = q ? await sense.near(q) : undefined, b = mcp.now(), side = u.searchParams.get("aspect") ?? "", topic = u.searchParams.get("topic") ?? "", from = Math.max(0, Number(u.searchParams.get("offset")) || 0); let list = b.memories;
+      if (q) { const hit = searchBrain({ ...b, conversations: [], files: [] }, q, { limit: 200, chats: false, outdated: true, near }).map((x) => x.text), by = new Map(list.map((m) => [typeof m === "string" ? m : m.content, m])); list = hit.map((t) => by.get(t)).filter(Boolean); } else list = list.slice().reverse();
       if (side) list = list.filter((m) => m?.aspect === side); if (topic) list = list.filter((m) => topicOf(m) === topic); return { total: list.length, items: list.slice(from, from + 50).map((m) => shown(m, b)) };
     },
     "POST /api/memories": ({ o }) => { const said = wordsOf(o, "content", 8000); if (o.aspect && !ASPECTS.includes(o.aspect)) throw new No(400, "There is no such side."); before(); if (!addTo(path, said, new Date(now()), { aspect: o.aspect || undefined })) throw new No(409, "That was in it already."); return { ok: true }; },
@@ -141,20 +143,20 @@ export async function openHome({ file, port = 7722, host = "127.0.0.1", choices 
         let m; try { m = JSON.parse(await body(q, 8 << 20)); } catch (e) { if (e instanceof No) throw e; return say(400, { jsonrpc: "2.0", id: null, error: { code: -32700, message: "Not valid JSON" } }); }
         const day = new Date(now()).toISOString().slice(0, 10); if (a.last !== day) { a.last = day; choices.save(); }
         awake(); if (m?.method === "tools/call" && isOpen(path)) { used = now(); if (!["search_memory", "list_recent"].includes(m.params?.name)) before(); }
-        const said = Array.isArray(m) ? { jsonrpc: "2.0", id: null, error: { code: -32600, message: "One message at a time" } } : mcp.answer(m, { app: { name: a.name }, readOnly: a.read }); if (!said) { r.writeHead(202, SAFE); return r.end(); } return say(200, said);
+        const said = Array.isArray(m) ? { jsonrpc: "2.0", id: null, error: { code: -32600, message: "One message at a time" } } : mcp.answer(m, { app: { name: a.name }, readOnly: a.read, near: m?.params?.name === "search_memory" ? await sense.near(m.params.arguments?.query) : undefined }); if (m?.method === "tools/call") void sense.work(); if (!said) { r.writeHead(202, SAFE); return r.end(); } return say(200, said);
       }
       if (u.pathname.startsWith("/api/")) {
         if (u.pathname === "/api/enter" && q.method === "POST" && once && same(hash(bearer), hash(once))) { once = ""; return say(200, { pass }); }
         if (!same(hash(bearer), hash(pass))) throw new No(401, "Open the address that the terminal shows.");
         const run = API[`${q.method} ${u.pathname}`]; if (!run) throw new No(404, "There is no such thing here.");
         awake(); const files = q.method === "POST" && ["/api/files", "/api/import"].includes(u.pathname); let o = {}; if (!files && !["GET", "HEAD"].includes(q.method)) { const t = await body(q, 1 << 20); try { o = t.length ? JSON.parse(t) : {}; } catch { throw new No(400, "Not valid JSON"); } if (!o || typeof o !== "object" || Array.isArray(o)) throw new No(400, "Not an object"); }
-        const d = await run({ q, u, o }); if (u.pathname !== "/api/state") used = now();
+        const d = await run({ q, u, o }); if (q.method !== "GET") void sense.work(); if (u.pathname !== "/api/state") used = now();
         return d?.raw ? say(200, d.raw, { "Content-Type": "application/octet-stream", "Content-Disposition": `attachment; filename*=UTF-8''${encodeURIComponent(d.name)}` }) : say(200, d);
       }
       const page = PAGES[u.pathname]; if (!page || !["GET", "HEAD"].includes(q.method)) throw new No(404, "There is no such page."); say(200, readFileSync(new URL(page[0], HERE)), { "Content-Type": page[1] });
     } catch (e) { if (r.headersSent) return r.destroy(); say(e.status ?? (e.code === "LOCKED" ? 423 : e.code && /^E[A-Z]+$/.test(e.code) ? 500 : 400), { error: e.code && /^E[A-Z]+$/.test(e.code) ? `The computer refused: ${e.code}` : e.message, ...(e.code === "LOCKED" && { locked: true }) }, q.complete ? {} : { Connection: "close" }); }
   });
   await new Promise((ok, no) => { server.once("error", (e) => no(e.code === "EADDRINUSE" ? new Error(`Port ${port} is in use. Is the dashboard open already? Or choose another one with --port 7733.`) : e)); server.listen(port, listen, ok); });
-  const address = server.address();
-  return { url: `http://${wideHost(listen)}:${address.port}/#${pass}`, first: `http://${wideHost(listen)}:${address.port}/#once-${once}`, file: path, close: () => { clearInterval(timer); lock(); server.closeAllConnections?.(); return new Promise((f) => server.close(f)); } };
+  const address = server.address(); void sense.work();
+  return { url: `http://${wideHost(listen)}:${address.port}/#${pass}`, first: `http://${wideHost(listen)}:${address.port}/#once-${once}`, file: path, close: () => { clearInterval(timer); sense.stop(); lock(); server.closeAllConnections?.(); return new Promise((f) => server.close(f)); } };
 }
