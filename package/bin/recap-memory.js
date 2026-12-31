@@ -26,6 +26,7 @@ const HELP = `Recap Memory: one memory for the AI agents on your computer.
   npx recap-memory brain convert OLD NEW      From .json to .brain
   npx recap-memory brain mcp FILE     A local MCP server for any agent. --read-only: it cannot add
   npx recap-memory brain speed       How fast the search is on this computer
+  npx recap-memory brain sync FILE    Keep a file and your online memories in step. It asks first. --pull, --push: one way
   npx recap-memory brain save FILE    Your online memories as a file (needs the sign-in)
 
   npx recap-memory login              Only sign in
@@ -45,7 +46,7 @@ const err = (t) => console.error(t), clean = (t) => String(t ?? "").replace(/[\u
 class Wrong extends Error {}
 
 async function main() {
-  let o; try { o = parseArgs({ allowPositionals: true, options: { as: { type: "string" }, key: { type: "boolean" }, yes: { type: "boolean", short: "y" }, "read-only": { type: "boolean" }, aspect: { type: "string" }, port: { type: "string" }, host: { type: "string" }, quiet: { type: "boolean" }, help: { type: "boolean", short: "h" }, version: { type: "boolean", short: "v" } } }); } catch (e) { throw new Wrong(e.message); }
+  let o; try { o = parseArgs({ allowPositionals: true, options: { as: { type: "string" }, key: { type: "boolean" }, yes: { type: "boolean", short: "y" }, "read-only": { type: "boolean" }, aspect: { type: "string" }, port: { type: "string" }, host: { type: "string" }, quiet: { type: "boolean" }, pull: { type: "boolean" }, push: { type: "boolean" }, topic: { type: "string" }, help: { type: "boolean", short: "h" }, version: { type: "boolean", short: "v" } } }); } catch (e) { throw new Wrong(e.message); }
   const { values: v, positionals: [what = "help", ...rest] } = o;
   if (v.version) return console.log(JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version);
   if (v.help || what === "help") return console.log(HELP);
@@ -111,7 +112,7 @@ async function brain([how, file, ...more], v) {
     console.log(`${"Memories".padStart(9)}  First search  Every next one`); for (const r of speed()) console.log(`${r.memories.toLocaleString("en").padStart(9)}  ${ms(r.first).padStart(12)}  ${ms(r.after).padStart(14)}`);
     return console.log(`\n${clean(cpus()[0]?.model ?? "This computer").trim()}, Node ${process.versions.node}. Made-up memories, no internet.`);
   }
-  if (!["check", "ask", "add", "attach", "unpack", "convert", "mcp", "save", "import", "lock", "unlock"].includes(how) || !file) throw new Wrong("Write: brain check, ask, add, attach, import, unpack, convert, lock, unlock, mcp or save, and then the file. Or: brain speed.");
+  if (!["check", "ask", "add", "attach", "unpack", "convert", "mcp", "save", "import", "lock", "unlock", "sync"].includes(how) || !file) throw new Wrong("Write: brain check, ask, add, attach, import, unpack, convert, lock, unlock, mcp, save or sync, and then the file. Or: brain speed.");
   if (["ask", "add", "attach", "unpack", "convert"].includes(how) && !said) throw new Wrong(`Write something after the file.`);
   const { ASPECTS, FORMAT, addTo, attach, lockedFile, lockFile, newBrain, openLocked, readBrain, searchBrain, serveBrain, store, unlockFile, unpack } = await import("../lib/brain.js");
   if (lockedFile(file)) {
@@ -133,6 +134,11 @@ async function brain([how, file, ...more], v) {
   if (how === "unpack") { const names = unpack(file, more[0]); return err(names.length ? `Wrote ${names.map(clean).join(", ")} to ${more[0]}.` : "There are no pictures or files in it."); }
   if (how === "ask") { console.log(searchBrain(readBrain(file), said).map((m) => `- ${clean(m.text)}  (${[m.date, m.chat !== undefined && `${m.who === "user" ? "you" : clean(m.model || "AI")}, in “${clean(m.chat)}”`, m.file && clean(m.file)].filter(Boolean).join(", ") || "memory"})`).join("\n") || "Nothing about this."); return; }
   if (how === "check") { const b = readBrain(file), chats = b.conversations ?? []; return console.log(`Valid. ${b.memories.length} memories and ${chats.length} chats with ${chats.reduce((n, c) => n + (c.messages?.length ?? 0), 0)} messages.${b.files?.length ? ` ${b.files.length} file${b.files.length === 1 ? "" : "s"} beside them.` : ""}`); }
+  if (how === "sync") {
+    if (v.pull && v.push) throw new Wrong("Choose --pull or --push. Without either it goes both ways."); const { sync } = await import("../lib/sync.js"), { RecapMemory } = await import("../lib/client.js"), me = new RecapMemory({ profile: v.as });
+    const agree = async (n) => { err(`From ${me.site} into ${file}: ${n.bring}. Not online any more, to be marked as outdated here: ${n.retire}.\nFrom ${file} to ${me.site}: ${n.send}. Changes to propose there: ${n.propose}.${n.kept ? ` Marked as private, stays here: ${n.kept}.` : ""}`); if (v.yes) return true; if (!process.stdin.isTTY) throw new Wrong("Add --yes to do it."); const rl = createInterface({ input: process.stdin, output: process.stderr }), a = await rl.question("Go on? [y/N] "); rl.close(); return /^y/i.test(a.trim()); };
+    const n = await sync(file, me, { way: v.pull ? "pull" : v.push ? "push" : "both", topic: v.topic, agree }); return err(!n ? "Nothing was changed." : !(n.bring + n.retire + n.send + n.propose) ? "Both are the same already." : `Done.${n.propose ? " You decide about the proposed changes online, under Review." : ""}${n.failed ? ` ${n.failed} were refused online.` : ""}`);
+  }
   const { existsSync } = await import("node:fs");
   if (how === "convert") { if (existsSync(more[0]) && !v.yes) throw new Wrong(`${more[0]} exists. Choose another name, or add --yes to replace it.`); const b = readBrain(file); b.format = FORMAT; store(more[0], b); return err(`Wrote ${more[0]}.`); }
   if (existsSync(file) && !v.yes) throw new Wrong(`${file} exists. Choose another name, or add --yes to replace it.`);

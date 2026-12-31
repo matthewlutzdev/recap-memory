@@ -46,7 +46,7 @@ function gone(at) {
   } catch { return false; }
 }
 /** Encrypts a file with a password, or changes the password of one that is open. */
-export const lockFile = (path, password) => alone(path, () => { const b = readBrain(path), old = OPEN.get(full(path)); OPEN.set(full(path), newKey(password)); try { store(path, b); rmSync(`${full(path)}.meaning`, { force: true }); } catch (e) { if (old) OPEN.set(full(path), old); else OPEN.delete(full(path)); throw e; } });
+export const lockFile = (path, password) => alone(path, () => { const b = readBrain(path), old = OPEN.get(full(path)); OPEN.set(full(path), newKey(password)); try { store(path, b); for (const x of ["meaning", "sync"]) rmSync(`${full(path)}.${x}`, { force: true }); } catch (e) { if (old) OPEN.set(full(path), old); else OPEN.delete(full(path)); throw e; } });
 /** Takes the encryption off for good. */
 export const unlockFile = (path) => alone(path, () => { const b = readBrain(path), was = OPEN.get(full(path)); if (!was) return; OPEN.delete(full(path)); try { store(path, b, new Map(), true); } catch (e) { OPEN.set(full(path), was); throw e; } });
 

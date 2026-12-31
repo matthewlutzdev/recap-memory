@@ -152,6 +152,21 @@ A small test of our own. [Run it yourself](https://github.com/matthewlutzdev/rec
 
 It only accepts an address in your own network, so no memory goes to the internet. It works for the dashboard and for agents that use its MCP server, not for `brain mcp`. What it computes lies beside your file in `my.brain.meaning`, with the same password, and can be deleted at any time.
 
+### The same memories online, only if you want it
+
+```sh
+recap-memory brain sync my.brain
+```
+
+It says what would go where, and asks before anything leaves your computer. `--pull` or `--push` goes one way only, `--topic work` takes one topic only.
+
+- Memories marked as private stay at home.
+- Nothing is deleted. What is gone online is marked as outdated in your file. What you changed at home is proposed online, and you decide there.
+- If a memory changed on both sides, you keep both versions.
+- If the internet stops halfway, run it again. It goes on where it stopped.
+
+You need a free account and `recap-memory login`. Chats, pictures and files are not part of it. Move those with Import and Export. Online, your memories are encrypted too, but we hold the key.
+
 ### Encryption, and its limits
 
 ```sh
