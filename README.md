@@ -68,7 +68,8 @@ npm install -g recap-memory
 recap-memory brain add my.brain "The NAS is called Otto"
 recap-memory brain ask my.brain "what is the NAS called"
 recap-memory brain mcp my.brain        # a local MCP server
-recap-memory home my.brain             # your own dashboard, from version 0.5
+recap-memory home my.brain             # your own dashboard
+recap-memory brain import my.brain chatgpt-export.zip     # from version 0.6
 recap-memory brain speed               # measure it on your own machine
 ```
 
@@ -82,7 +83,9 @@ recap-memory brain speed               # measure it on your own machine
 | 10,000 | 59 ms | 2.4 ms |
 | 100,000 | 399 ms | 30 ms |
 
-Pull the network cable, and it still works. It matches words and not meaning, which the online memory does as well. [Everything about it](package), its [open file format](https://github.com/matthewlutzdev/brain-format), and [setup for Ollama, Open WebUI, Home Assistant, n8n and Docker](https://recapmemory.com/developers).
+Pull the network cable, and it still works. It searches by words. With [Ollama](package#search-by-meaning-if-you-want-it) it also searches by meaning, in many languages. Want the same memories online too? [`brain sync`](package#the-same-memories-online-only-if-you-want-it) asks first, and only then sends anything.
+
+[Everything about it](package), its [open file format](https://github.com/matthewlutzdev/brain-format), and [setup for Ollama, Open WebUI, Home Assistant, n8n and Docker](https://recapmemory.com/developers).
 
 ## Connect it in a minute
 
@@ -204,7 +207,7 @@ More in [Is AI memory private?](https://recapmemory.com/guides/ai-memory-privacy
 
 ## What is in this repository
 
-The [benchmark data](benchmarks), the open source [package](package) with the offline version, the [file format](https://github.com/matthewlutzdev/brain-format), plugins, guides, examples, pictures, and [`server.json`](server.json) for the official MCP registry. The service itself runs at [recapmemory.com](https://recapmemory.com), and its source code is not public. Ideas and corrections to the guides are welcome as an issue. For anything about your account, use the [contact page](https://recapmemory.com/contact), because everybody can read what is written here.
+The [benchmark data](benchmarks), the open source [package](package) with the offline version, the [file format](https://github.com/matthewlutzdev/brain-format), plugins, guides, examples, pictures, and [`server.json`](server.json) for the official MCP registry. Open source here means MIT, see [LICENSE](LICENSE), and you are [welcome to help](CONTRIBUTING.md). The service itself runs at [recapmemory.com](https://recapmemory.com), and its source code is not public. Ideas and corrections to the guides are welcome as an issue. For anything about your account, use the [contact page](https://recapmemory.com/contact), because everybody can read what is written here.
 
 <div align="center"><br>
 

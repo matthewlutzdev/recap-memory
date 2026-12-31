@@ -86,4 +86,6 @@ memhole's columns are its published list for the same questions, all of which it
 | `instructions.txt` | What the answering model was told |
 | `count.py` | Counts everything again |
 
+How the offline package finds things, by words and by meaning, has [a small test of its own](home-search).
+
 The quoted chats are from LongMemEval by Di Wu and others, under the MIT licence.
