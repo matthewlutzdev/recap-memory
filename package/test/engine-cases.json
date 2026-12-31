@@ -1,0 +1,685 @@
+{
+ "texts": [
+  {
+   "text": "my script crashes when the list is empty",
+   "topic": "coding",
+   "strength": 1.0
+  },
+  {
+   "text": "how do I write a loop that reads a file",
+   "topic": "other",
+   "strength": 0.0
+  },
+  {
+   "text": "the server returns a 500 error",
+   "topic": "coding",
+   "strength": 1.0
+  },
+  {
+   "text": "refactor this class",
+   "topic": "coding",
+   "strength": 1.0
+  },
+  {
+   "text": "which web framework should I pick",
+   "topic": "coding",
+   "strength": 1.0
+  },
+  {
+   "text": "write a query that joins two tables",
+   "topic": "other",
+   "strength": 0.0
+  },
+  {
+   "text": "why does my build fail",
+   "topic": "other",
+   "strength": 0.0
+  },
+  {
+   "text": "prepare me for a job interview",
+   "topic": "work",
+   "strength": 2.0
+  },
+  {
+   "text": "write a polite reply to a customer",
+   "topic": "work",
+   "strength": 1.0
+  },
+  {
+   "text": "my boss wants a report by Friday",
+   "topic": "work",
+   "strength": 1.0
+  },
+  {
+   "text": "ask for a pay rise",
+   "topic": "other",
+   "strength": 0.0
+  },
+  {
+   "text": "how to run a good team meeting",
+   "topic": "work",
+   "strength": 2.0
+  },
+  {
+   "text": "ideas to get more customers for my shop",
+   "topic": "work",
+   "strength": 1.0
+  },
+  {
+   "text": "I am burnt out at the office",
+   "topic": "work",
+   "strength": 1.0
+  },
+  {
+   "text": "how much should I save each month",
+   "topic": "other",
+   "strength": 0.0
+  },
+  {
+   "text": "is it better to rent or buy",
+   "topic": "money",
+   "strength": 1.0
+  },
+  {
+   "text": "explain interest rates",
+   "topic": "other",
+   "strength": 0.0
+  },
+  {
+   "text": "I want to pay off my credit card",
+   "topic": "money",
+   "strength": 1.0
+  },
+  {
+   "text": "which costs can I deduct",
+   "topic": "money",
+   "strength": 1.0
+  },
+  {
+   "text": "are index funds a good idea",
+   "topic": "other",
+   "strength": 0.0
+  },
+  {
+   "text": "split the bill",
+   "topic": "money",
+   "strength": 1.0
+  },
+  {
+   "text": "I have a sore throat",
+   "topic": "other",
+   "strength": 0.0
+  },
+  {
+   "text": "how can I sleep better",
+   "topic": "health",
+   "strength": 1.0
+  },
+  {
+   "text": "is this rash serious",
+   "topic": "other",
+   "strength": 0.0
+  },
+  {
+   "text": "a plan to lose weight",
+   "topic": "health",
+   "strength": 1.0
+  },
+  {
+   "text": "I feel anxious all the time",
+   "topic": "other",
+   "strength": 0.0
+  },
+  {
+   "text": "how many steps should I walk a day",
+   "topic": "other",
+   "strength": 0.0
+  },
+  {
+   "text": "what are the side effects of ibuprofen",
+   "topic": "other",
+   "strength": 0.0
+  },
+  {
+   "text": "what can I cook with eggs and spinach",
+   "topic": "food",
+   "strength": 1.0
+  },
+  {
+   "text": "how long do I boil potatoes",
+   "topic": "other",
+   "strength": 0.0
+  },
+  {
+   "text": "a good place to eat tonight",
+   "topic": "other",
+   "strength": 0.0
+  },
+  {
+   "text": "I do not eat meat",
+   "topic": "other",
+   "strength": 0.0
+  },
+  {
+   "text": "substitute for butter in a cake",
+   "topic": "other",
+   "strength": 0.0
+  },
+  {
+   "text": "which wine goes with fish",
+   "topic": "food",
+   "strength": 1.0
+  },
+  {
+   "text": "how do I unblock a sink",
+   "topic": "other",
+   "strength": 0.0
+  },
+  {
+   "text": "the washing machine leaks",
+   "topic": "other",
+   "strength": 0.0
+  },
+  {
+   "text": "what colour should I paint the living room",
+   "topic": "home",
+   "strength": 0.5
+  },
+  {
+   "text": "when should I water tomatoes",
+   "topic": "other",
+   "strength": 0.0
+  },
+  {
+   "text": "my dog keeps barking",
+   "topic": "home",
+   "strength": 1.0
+  },
+  {
+   "text": "how to remove a stain from the carpet",
+   "topic": "other",
+   "strength": 0.0
+  },
+  {
+   "text": "the heating does not work",
+   "topic": "home",
+   "strength": 1.0
+  },
+  {
+   "text": "my daughter starts school on Monday",
+   "topic": "people",
+   "strength": 1.0
+  },
+  {
+   "text": "what should I give my mother for her birthday",
+   "topic": "people",
+   "strength": 2.0
+  },
+  {
+   "text": "I had an argument with my husband",
+   "topic": "people",
+   "strength": 1.0
+  },
+  {
+   "text": "my best friend is getting married",
+   "topic": "people",
+   "strength": 1.0
+  },
+  {
+   "text": "how do I talk to my teenage son",
+   "topic": "people",
+   "strength": 1.0
+  },
+  {
+   "text": "we are expecting a baby",
+   "topic": "people",
+   "strength": 1.0
+  },
+  {
+   "text": "three days in Rome, what should we visit",
+   "topic": "other",
+   "strength": 0.0
+  },
+  {
+   "text": "do I need a visa for India",
+   "topic": "travel",
+   "strength": 1.0
+  },
+  {
+   "text": "cheap flights to New York",
+   "topic": "travel",
+   "strength": 1.0
+  },
+  {
+   "text": "what to pack for a week at the beach",
+   "topic": "travel",
+   "strength": 1.0
+  },
+  {
+   "text": "best time to visit Iceland",
+   "topic": "other",
+   "strength": 0.0
+  },
+  {
+   "text": "how do I get from the airport to the city",
+   "topic": "travel",
+   "strength": 1.0
+  },
+  {
+   "text": "why is the sea salty",
+   "topic": "other",
+   "strength": 0.0
+  },
+  {
+   "text": "how do volcanoes form",
+   "topic": "admin",
+   "strength": 1.0
+  },
+  {
+   "text": "who was Napoleon",
+   "topic": "other",
+   "strength": 0.0
+  },
+  {
+   "text": "explain gravity to a child",
+   "topic": "people",
+   "strength": 1.0
+  },
+  {
+   "text": "how do black holes work",
+   "topic": "other",
+   "strength": 0.0
+  },
+  {
+   "text": "translate this sentence into French",
+   "topic": "learning",
+   "strength": 1.0
+  },
+  {
+   "text": "help me study for my history exam",
+   "topic": "learning",
+   "strength": 3.0
+  },
+  {
+   "text": "what caused the first world war",
+   "topic": "other",
+   "strength": 0.0
+  },
+  {
+   "text": "solve this equation",
+   "topic": "other",
+   "strength": 0.0
+  },
+  {
+   "text": "how do plants make food",
+   "topic": "home",
+   "strength": 1.0
+  },
+  {
+   "text": "write a short story about a dragon",
+   "topic": "creative",
+   "strength": 1.0
+  },
+  {
+   "text": "a poem about autumn",
+   "topic": "creative",
+   "strength": 1.0
+  },
+  {
+   "text": "give me a rhyme",
+   "topic": "other",
+   "strength": 0.0
+  },
+  {
+   "text": "suggest a name for my novel's hero",
+   "topic": "creative",
+   "strength": 1.0
+  },
+  {
+   "text": "how do I mix vocals",
+   "topic": "other",
+   "strength": 0.0
+  },
+  {
+   "text": "how to take better portraits",
+   "topic": "other",
+   "strength": 0.0
+  },
+  {
+   "text": "design a logo for a bakery",
+   "topic": "creative",
+   "strength": 2.0
+  },
+  {
+   "text": "lyrics for a love song",
+   "topic": "creative",
+   "strength": 2.0
+  },
+  {
+   "text": "what is a good chess opening",
+   "topic": "hobbies",
+   "strength": 1.0
+  },
+  {
+   "text": "who won the match last night",
+   "topic": "other",
+   "strength": 0.0
+  },
+  {
+   "text": "recommend a board game for four",
+   "topic": "hobbies",
+   "strength": 1.0
+  },
+  {
+   "text": "how do I beat the final boss",
+   "topic": "work",
+   "strength": 1.0
+  },
+  {
+   "text": "a good fantasy book to read",
+   "topic": "hobbies",
+   "strength": 0.666667
+  },
+  {
+   "text": "how to start knitting",
+   "topic": "hobbies",
+   "strength": 1.0
+  },
+  {
+   "text": "what should I watch tonight",
+   "topic": "other",
+   "strength": 0.0
+  },
+  {
+   "text": "my laptop is slow",
+   "topic": "tech",
+   "strength": 1.0
+  },
+  {
+   "text": "how do I move photos to a new phone",
+   "topic": "creative",
+   "strength": 1.0
+  },
+  {
+   "text": "the printer is not found",
+   "topic": "tech",
+   "strength": 1.0
+  },
+  {
+   "text": "my screen is black",
+   "topic": "tech",
+   "strength": 1.0
+  },
+  {
+   "text": "which headphones should I buy",
+   "topic": "tech",
+   "strength": 1.0
+  },
+  {
+   "text": "I forgot the password of my email",
+   "topic": "tech",
+   "strength": 2.0
+  },
+  {
+   "text": "the internet keeps dropping",
+   "topic": "other",
+   "strength": 0.0
+  },
+  {
+   "text": "how do I extend my residence permit",
+   "topic": "admin",
+   "strength": 1.0
+  },
+  {
+   "text": "what does this clause in the contract mean",
+   "topic": "work",
+   "strength": 1.0
+  },
+  {
+   "text": "register a company",
+   "topic": "work",
+   "strength": 1.0
+  },
+  {
+   "text": "renew a driving licence",
+   "topic": "admin",
+   "strength": 1.0
+  },
+  {
+   "text": "can my landlord keep the deposit",
+   "topic": "home",
+   "strength": 1.0
+  },
+  {
+   "text": "which form do I need",
+   "topic": "admin",
+   "strength": 1.0
+  },
+  {
+   "text": "write a letter of complaint to the council",
+   "topic": "admin",
+   "strength": 1.0
+  },
+  {
+   "text": "hello",
+   "topic": "other",
+   "strength": 0.0
+  },
+  {
+   "text": "thanks, that is all",
+   "topic": "other",
+   "strength": 0.0
+  },
+  {
+   "text": "test",
+   "topic": "other",
+   "strength": 0.0
+  },
+  {
+   "text": "ok",
+   "topic": "other",
+   "strength": 0.0
+  },
+  {
+   "text": "what can you do",
+   "topic": "other",
+   "strength": 0.0
+  },
+  {
+   "text": "never mind",
+   "topic": "other",
+   "strength": 0.0
+  },
+  {
+   "text": "tell me something",
+   "topic": "other",
+   "strength": 0.0
+  },
+  {
+   "text": "",
+   "topic": "other",
+   "strength": 0.0
+  },
+  {
+   "text": "The NAS is called Otto",
+   "topic": "other",
+   "strength": 0.0
+  },
+  {
+   "text": "```js\nlet a\n```",
+   "topic": "coding",
+   "strength": 2.0
+  },
+  {
+   "text": "bug bug bug bug bug",
+   "topic": "coding",
+   "strength": 1.6
+  },
+  {
+   "text": "Parties and cities",
+   "topic": "other",
+   "strength": 0.0
+  },
+  {
+   "text": "gyms",
+   "topic": "health",
+   "strength": 1.0
+  },
+  {
+   "text": "My wife bakes bread in the oven",
+   "topic": "food",
+   "strength": 3.0
+  },
+  {
+   "text": "c++ and c#",
+   "topic": "other",
+   "strength": 0.0
+  },
+  {
+   "text": "Übung für den Kurs",
+   "topic": "other",
+   "strength": 0.0
+  },
+  {
+   "text": "Je mange du fromage",
+   "topic": "other",
+   "strength": 0.0
+  },
+  {
+   "text": "The meeting with the client about the invoice",
+   "topic": "work",
+   "strength": 3.0
+  },
+  {
+   "text": "docker docker-compose kubernetes",
+   "topic": "coding",
+   "strength": 2.0
+  },
+  {
+   "text": "We fly to Japan in April and need a hotel",
+   "topic": "travel",
+   "strength": 1.0
+  },
+  {
+   "text": "Leo is allergic to nuts",
+   "topic": "health",
+   "strength": 1.0
+  },
+  {
+   "text": "passport visa flight",
+   "topic": "travel",
+   "strength": 3.0
+  },
+  {
+   "text": "the tax form for the government",
+   "topic": "admin",
+   "strength": 2.0
+  }
+ ],
+ "chats": [
+  {
+   "id": "john-01",
+   "topic": "health"
+  },
+  {
+   "id": "john-02",
+   "topic": "people"
+  },
+  {
+   "id": "john-03",
+   "topic": "health"
+  },
+  {
+   "id": "john-04",
+   "topic": "health"
+  },
+  {
+   "id": "john-05",
+   "topic": "work"
+  },
+  {
+   "id": "john-06",
+   "topic": "learning"
+  },
+  {
+   "id": "john-07",
+   "topic": "money"
+  },
+  {
+   "id": "john-08",
+   "topic": "people"
+  },
+  {
+   "id": "john-09",
+   "topic": "health"
+  },
+  {
+   "id": "john-10",
+   "topic": "creative"
+  },
+  {
+   "id": "john-11",
+   "topic": "work"
+  },
+  {
+   "id": "john-12",
+   "topic": "work"
+  },
+  {
+   "id": "john-13",
+   "topic": "work"
+  },
+  {
+   "id": "john-14",
+   "topic": "food"
+  },
+  {
+   "id": "john-15",
+   "topic": "people"
+  },
+  {
+   "id": "john-16",
+   "topic": "home"
+  },
+  {
+   "id": "john-17",
+   "topic": "home"
+  },
+  {
+   "id": "john-18",
+   "topic": "home"
+  },
+  {
+   "id": "john-19",
+   "topic": "money"
+  },
+  {
+   "id": "john-20",
+   "topic": "creative"
+  },
+  {
+   "id": "john-21",
+   "topic": "admin"
+  },
+  {
+   "id": "john-22",
+   "topic": "hobbies"
+  },
+  {
+   "id": "john-23",
+   "topic": "health"
+  },
+  {
+   "id": "john-24",
+   "topic": "people"
+  },
+  {
+   "id": "john-25",
+   "topic": "home"
+  },
+  {
+   "id": "john-26",
+   "topic": "creative"
+  }
+ ]
+}

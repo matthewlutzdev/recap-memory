@@ -21,6 +21,7 @@ const HELP = `Recap Memory: one memory for the AI agents on your computer.
   npx recap-memory brain add FILE "Honesty first" --aspect values       Who you are
   npx recap-memory brain attach FILE photo.jpg "Our garden gate"     A picture, a document or code
   npx recap-memory brain unpack FILE FOLDER   Take the pictures and files out
+  npx recap-memory brain import FILE EXPORT   Take in a ChatGPT or Claude export, or another .brain
   npx recap-memory brain lock FILE    Encrypt it with a password. unlock: take the password off
   npx recap-memory brain convert OLD NEW      From .json to .brain
   npx recap-memory brain mcp FILE     A local MCP server for any agent. --read-only: it cannot add
@@ -110,7 +111,7 @@ async function brain([how, file, ...more], v) {
     console.log(`${"Memories".padStart(9)}  First search  Every next one`); for (const r of speed()) console.log(`${r.memories.toLocaleString("en").padStart(9)}  ${ms(r.first).padStart(12)}  ${ms(r.after).padStart(14)}`);
     return console.log(`\n${clean(cpus()[0]?.model ?? "This computer").trim()}, Node ${process.versions.node}. Made-up memories, no internet.`);
   }
-  if (!["check", "ask", "add", "attach", "unpack", "convert", "mcp", "save", "lock", "unlock"].includes(how) || !file) throw new Wrong("Write: brain check, ask, add, attach, unpack, convert, lock, unlock, mcp or save, and then the file. Or: brain speed.");
+  if (!["check", "ask", "add", "attach", "unpack", "convert", "mcp", "save", "import", "lock", "unlock"].includes(how) || !file) throw new Wrong("Write: brain check, ask, add, attach, import, unpack, convert, lock, unlock, mcp or save, and then the file. Or: brain speed.");
   if (["ask", "add", "attach", "unpack", "convert"].includes(how) && !said) throw new Wrong(`Write something after the file.`);
   const { ASPECTS, FORMAT, addTo, attach, lockedFile, lockFile, newBrain, openLocked, readBrain, searchBrain, serveBrain, store, unlockFile, unpack } = await import("../lib/brain.js");
   if (lockedFile(file)) {
@@ -118,6 +119,12 @@ async function brain([how, file, ...more], v) {
     openLocked(file, given ?? await secret("Password: "));
   }
   if (how === "lock") { if (!process.stdin.isTTY && lockedFile(file)) throw new Wrong("It has a password already."); const one = await secret("New password, at least 10 characters: "); if (process.stdin.isTTY && one !== await secret("Once more: ")) throw new Wrong("The two are different."); lockFile(file, one); return err("Encrypted. If you forget the password, nobody can open it again."); }
+  if (how === "import") {
+    if (!more[0]) throw new Wrong("Write: brain import FILE EXPORT"); const { fromExport } = await import("../lib/exports.js"), { merge, parse } = await import("../lib/brain.js"), { isLocked, keyFor, unseal } = await import("../lib/vault.js");
+    let raw = readFileSync(more[0]); if (isLocked(raw)) raw = unseal(raw, keyFor(raw, await secret(`Password of ${more[0]}: `)));
+    let from; try { from = parse(raw, more[0]); } catch (e) { from = /\.brain$/i.test(more[0]) ? null : fromExport(raw, more[0]); if (!from) throw e; }
+    const n = merge(file, from); return err(`Added ${n.memories} memories, ${n.chats} chats and ${n.files} files.`);
+  }
   if (how === "unlock") { if (!lockedFile(file)) return err("It has no password."); unlockFile(file); return err("It has no password now. Everybody who gets the file can read it."); }
   if (how === "mcp") return serveBrain(file, { readOnly: v["read-only"] });
   if (v.aspect !== undefined && !ASPECTS.includes(v.aspect)) throw new Wrong(`--aspect can be: ${ASPECTS.join(", ")}.`);

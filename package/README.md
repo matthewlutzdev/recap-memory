@@ -18,7 +18,7 @@ You can move between the two at any time, in both directions.
 
 | | |
 |---|---|
-| Size of the download | about 60 kB |
+| Size of the download | about 75 kB |
 | Other packages it installs | 0 |
 | Accounts, keys or models needed offline | 0 |
 | Agents it connects with one command | 8 |
@@ -74,6 +74,26 @@ Each memory keeps its time, and which agent and model wrote it. Say "save this c
 
 With a local model, nothing leaves your house. If the agent uses a model online, what it looks up goes to that company.
 
+It has five tools:
+
+| Tool | What it does |
+|---|---|
+| `search_memory` | Finds memories, and old chats apart from them. Each memory has its id, its date and who saved it |
+| `list_recent` | The newest memories and chats, without a search word. For the start of a session |
+| `remember` | Saves one fact, preference or decision |
+| `replace_memory` | Something changed: saves what is true now, and keeps the old one marked as outdated |
+| `save_chat` | Keeps a whole chat, when you ask for it |
+
+No agent can delete. That is yours alone, in the dashboard.
+
+**Bring what you have.** Exports of ChatGPT and Claude, the memory file of the MCP memory server, and lists from Mem0 are read on your own computer:
+
+```sh
+recap-memory brain import my.brain chatgpt-export.zip
+```
+
+Import a newer export later, and only what is new comes in.
+
 **Make it yours.** The file is an [open format](https://recapmemory.com/brain-format), and a list of sentences is enough. Fields of your own, such as `x_host`, are kept. Change it by hand while the server runs, and the next search sees it. `brain check my.brain` says in plain words what is wrong with it.
 
 **Look, but do not write.** Add `--read-only` after the file.
@@ -84,7 +104,7 @@ With a local model, nothing leaves your house. If the agent uses a model online,
 recap-memory brain ask john-doe.brain "What is Leo allergic to?"
 ```
 
-**Its limits.** It matches words, so "car" does not find "Volvo". Without a password the file is not encrypted, and only your user can open it. If two agents that each start their own `brain mcp` save at the very same moment, one of the two memories can be lost. With the dashboard running they use one server, and nothing is lost.
+**Its limits.** It matches words, so "car" does not find "Volvo". Without a password the file is not encrypted, and only your user can open it. Several agents can use one file at once: they take turns saving, so nothing is lost. If you change the file by hand at the very same moment, whoever saves last wins.
 
 ## Your own dashboard at home
 
@@ -100,6 +120,8 @@ You choose what is on it. Add or remove a part at any time, and nothing is delet
 
 | Part | What it does |
 |---|---|
+| **Home** | Your memory as a brain. It starts as one dot and grows with what you add. Every colour is a topic |
+| **Import** | Drop any file on the page: a brain, a ChatGPT or Claude export, pictures, documents or code |
 | **Memory** | Add, search, change, mark as outdated, delete and undo |
 | **Chats** | Read and search the chats your agents saved |
 | **Vault** | Pictures, documents and code, up to 25 MB each |

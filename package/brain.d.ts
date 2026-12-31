@@ -34,6 +34,6 @@ export function problems(brain: unknown): string[];
 /** The bytes, or null if it is only a link. */
 export function fileOf(brain: Brain, id: string): Uint8Array | null;
 /** By words, on this computer. */
-export function searchBrain(brain: Brain, question: string, options?: { limit?: number; chats?: boolean; outdated?: boolean }): { text: string; date?: string; who?: string; chat?: string; file?: string; model?: string; outdated?: boolean }[];
+export function searchBrain(brain: Brain, question: string, options?: { limit?: number; /** "only": no memories. */ chats?: boolean | "only"; outdated?: boolean }): { /** Of a memory. */ id?: string; /** Who saved it. */ by?: string; text: string; date?: string; who?: string; chat?: string; file?: string; model?: string; outdated?: boolean }[];
 /** Writes the files into a folder and gives their names. */
 export function unpack(path: string, folder: string): string[];

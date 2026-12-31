@@ -1,0 +1,75 @@
+{
+ "topics": [
+  {
+   "id": "coding",
+   "label": "Coding",
+   "words": "code coding python javascript typescript rust java golang swift kotlin php ruby sql css html react django node npm git github docker kubernetes api endpoint function bug debug compile compiler server database postgres sqlite redis backend frontend framework library regex algorithm deploy deployment repository commit script terminal linux programming developer refactor unit-test json yaml"
+  },
+  {
+   "id": "work",
+   "label": "Work",
+   "words": "meeting client customer colleague boss manager office job career interview resume cv salary promotion deadline quarterly stakeholder presentation slides agenda team hiring employee contract invoice proposal marketing sales strategy business startup company workplace"
+  },
+  {
+   "id": "money",
+   "label": "Money",
+   "words": "budget bank mortgage loan tax taxes savings invest investment stock stocks pension insurance rent bill bills debt credit euro euros dollar dollars price cost payment expense expenses crypto dividend account"
+  },
+  {
+   "id": "health",
+   "label": "Health",
+   "words": "doctor allergic allergy medicine medication symptom symptoms pain sleep diet exercise workout gym run running marathon weight vitamin therapy therapist anxiety dentist hospital blood pressure diabetes injury headache pregnant pregnancy yoga fitness calories vaccine asthma"
+  },
+  {
+   "id": "food",
+   "label": "Food",
+   "words": "recipe cook cooking bake baking dinner lunch breakfast meal ingredient ingredients restaurant vegetarian vegan pasta bread sauce oven coffee tea wine cheese chicken soup salad dessert spicy cuisine"
+  },
+  {
+   "id": "home",
+   "label": "Home",
+   "words": "house apartment kitchen bathroom bedroom renovation furniture garden plant plants cleaning paint floor roof plumber electrician boiler heating tile tiles cabinet cabinets lawn dog cat pet pets landlord neighbour neighbor desk"
+  },
+  {
+   "id": "people",
+   "label": "Family and friends",
+   "words": "wife husband partner son daughter mother father mom mum dad brother sister friend friends family birthday wedding anniversary girlfriend boyfriend parents kids child children baby grandmother grandfather uncle aunt cousin gift"
+  },
+  {
+   "id": "travel",
+   "label": "Travel",
+   "words": "trip travel flight flights hotel airport itinerary passport visa luggage train vacation holiday tour museum beach abroad booking hostel sightseeing destination weekend road-trip"
+  },
+  {
+   "id": "learning",
+   "label": "Learning",
+   "words": "learn learning study studying course exam exams university school homework essay thesis lecture teacher student language portuguese spanish french german grammar vocabulary maths math physics chemistry biology history philosophy textbook"
+  },
+  {
+   "id": "creative",
+   "label": "Creative",
+   "words": "story novel poem poetry song music guitar piano painting drawing sketch photo photography camera video film movie design logo illustration character plot lyrics fiction screenplay blog podcast melody"
+  },
+  {
+   "id": "hobbies",
+   "label": "Games and hobbies",
+   "words": "game games gaming chess xbox playstation nintendo football soccer basketball tennis cricket team-sport hiking fishing sailing boat knitting woodworking puzzle anime series book books novel-reading cards dice cycling bike"
+  },
+  {
+   "id": "tech",
+   "label": "Devices and tech help",
+   "words": "phone iphone android laptop macbook ipad printer wifi router bluetooth windows macos password app apps settings update battery screen keyboard monitor headphones browser email spreadsheet excel install"
+  },
+  {
+   "id": "admin",
+   "label": "Papers and rules",
+   "words": "law legal lawyer court permit licence license form forms government visa-application immigration citizenship passport-renewal lease agreement notary council regulation gdpr copyright will certificate registration"
+  },
+  {
+   "id": "other",
+   "label": "Everything else",
+   "words": ""
+  }
+ ],
+ "sure": 2.0
+}
