@@ -1,10 +1,10 @@
 import { createHash, randomBytes } from "node:crypto";
-import { chmodSync, copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { chmodSync, copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync } from "node:fs";
 import { createServer } from "node:http";
 import { homedir } from "node:os";
-import { basename, dirname, join, resolve } from "node:path";
-import { addTo, answers, ASPECTS, attachData, fileOf, forgetKey, isOpen, lockedFile, lockFile, newBrain, openLocked, problems, readBrain, searchBrain, store, unlockFile } from "./brain.js";
-import { goodPassword, isLocked, same } from "./vault.js";
+import { basename, dirname, extname, join, resolve } from "node:path";
+import { addTo, answers, ASPECTS, attachData, fileOf, forgetKey, isOpen, lockedFile, lockFile, newBrain, openLocked, pack, parse, problems, readBrain, replace, searchBrain, store, unlockFile } from "./brain.js";
+import { goodPassword, isLocked, keyFor, same, unseal } from "./vault.js";
 
 /** The dashboard for one .brain file. It runs on this computer, listens only to this computer, and calls nobody. */
 const HERE = new URL("../home/", import.meta.url), VERSION = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version;
@@ -12,7 +12,7 @@ const PAGES = { "/": ["index.html", "text/html; charset=utf-8"], "/app.js": ["ap
 /** What the owner can put on their site and take off again. */
 export const PARTS = ["memory", "chats", "vault", "encryption", "mcp", "docs", "backups"];
 const SAFE = { "Content-Security-Policy": "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' blob:; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'", "X-Content-Type-Options": "nosniff", "Referrer-Policy": "no-referrer", "X-Frame-Options": "DENY", "Cross-Origin-Resource-Policy": "same-origin", "Cross-Origin-Opener-Policy": "same-origin", "Cache-Control": "no-store" };
-const hash = (t) => createHash("sha256").update(String(t)).digest(), hex = (t) => hash(t).toString("hex"), text = (x) => typeof x === "string" && x.trim() !== "";
+const hash = (t) => createHash("sha256").update(String(t)).digest(), hex = (t) => hash(t).toString("hex"), hex2 = (bytes) => createHash("sha256").update(bytes).digest("hex"), text = (x) => typeof x === "string" && x.trim() !== "";
 const memoryId = (m) => hex(typeof m === "string" ? m : `${m.id ?? ""}\n${m.content}\n${m.date ?? ""}`).slice(0, 16);
 class No extends Error { constructor(status, m) { super(m); this.status = status; } }
 
@@ -24,7 +24,7 @@ export class Choices {
     this.d = { parts: PARTS, name: "", theme: "dark", autolock: 0, keep: 10, agents: [], site: "", ...d };
     this.d.parts = Array.isArray(this.d.parts) ? this.d.parts.filter((p) => PARTS.includes(p)) : PARTS;
   }
-  save() { mkdirSync(dirname(this.at), { recursive: true, mode: 0o700 }); const next = `${this.at}.${process.pid}.new`; writeFileSync(next, JSON.stringify(this.d, null, 1) + "\n", { mode: 0o600 }); renameSync(next, this.at); }
+  save() { mkdirSync(dirname(this.at), { recursive: true, mode: 0o700 }); replace(this.at, JSON.stringify(this.d, null, 1) + "\n"); }
 }
 
 async function body(q, most) {
@@ -87,8 +87,8 @@ export async function openHome({ file, port = 7722, host = "127.0.0.1", choices 
     "PATCH /api/memories": ({ o }) => change((b) => { const i = find(b, o.id), m = typeof b.memories[i] === "string" ? { content: b.memories[i] } : b.memories[i], at = new Date(now()).toISOString();
       if (o.content !== undefined) { const said = wordsOf(o, "content", 8000); if (said !== m.content) { (m.history ??= []).push({ content: m.content, at }); m.content = said; m.updated_at = at; } }
       if (o.outdated !== undefined) { if (o.outdated) m.status = "outdated"; else delete m.status; } b.memories[i] = m; return shown(m, b); }),
-    "DELETE /api/memories": ({ o }) => change((b) => { const i = find(b, o.id); gone.push([i, b.memories[i]]); gone = gone.slice(-20); b.memories.splice(i, 1); return { ok: true }; }),
-    "POST /api/undo": () => { const last = gone.pop(); if (!last) throw new No(409, "There is nothing to undo."); return change((b) => { b.memories.splice(Math.min(last[0], b.memories.length), 0, last[1]); return { ok: true }; }); },
+    "DELETE /api/memories": ({ o }) => { const last = change((b) => { const i = find(b, o.id); return [i, ...b.memories.splice(i, 1)]; }); gone = [...gone, last].slice(-20); return { ok: true }; },
+    "POST /api/undo": () => { const last = gone.at(-1); if (!last) throw new No(409, "There is nothing to undo."); change((b) => { b.memories.splice(Math.min(last[0], b.memories.length), 0, last[1]); }); gone.pop(); return { ok: true }; },
     "GET /api/chats": ({ u }) => { const b = mcp.now(), q = (u.searchParams.get("q") ?? "").toLowerCase().trim(), all = (b.conversations ?? []).map((x, i) => ({ i, title: x.title ?? "A chat", date: x.date, n: x.messages?.length ?? 0, x })).filter(({ x }) => !q || (x.title ?? "").toLowerCase().includes(q) || (x.messages ?? []).some((m) => String(m.text ?? "").toLowerCase().includes(q))).reverse(); return { total: all.length, items: all.slice(0, 200).map(({ x, ...r }) => r) }; },
     "GET /api/chat": ({ u }) => { const x = (mcp.now().conversations ?? [])[Number(u.searchParams.get("i"))]; if (!x) throw new No(404, "This chat is no longer there."); return { title: x.title ?? "A chat", date: x.date, model: x.model, messages: (x.messages ?? []).slice(0, 2000).map((m) => ({ role: m.role, text: m.text ?? "", at: m.at, model: m.model })) }; },
     "GET /api/files": () => ({ items: (mcp.now().files ?? []).map((f) => ({ id: f.id, name: f.name ?? f.id, type: f.type ?? "", size: f.size, alt: f.alt, date: f.date, here: !!(f.path || f.data), text: typeof f.text === "string" })).reverse() }),
@@ -97,30 +97,39 @@ export async function openHome({ file, port = 7722, host = "127.0.0.1", choices 
     "DELETE /api/files": ({ o }) => change((b) => { const n = (b.files ?? []).length; b.files = (b.files ?? []).filter((f) => f.id !== o.id); if (b.files.length === n) throw new No(404, "This file is no longer there."); for (const m of [...b.memories, ...(b.conversations ?? []).flatMap((x) => x.messages ?? [])]) if (Array.isArray(m?.files)) { m.files = m.files.filter((x) => x !== o.id); if (!m.files.length) delete m.files; } return { ok: true }; }),
     "POST /api/lock": () => { if (!lockedFile(path)) throw new No(409, "Set a password first."); lock(); return state(); },
     "POST /api/unlock": ({ o }) => {
-      wrong = wrong.filter((t) => t > now() - 60000); if (wrong.length >= 10) throw new No(429, "Too many wrong passwords. Wait a minute.");
-      try { openLocked(path, String(o.password ?? "")); } catch (e) { if (e.code !== "LOCKED") throw e; wrong.push(now()); throw new No(403, "The password is wrong."); } used = now(); mcp.forget(); return state();
+      prove(o.password); used = now(); mcp.forget(); return state();
     },
     /** The first password, or a new one. A new one needs the old one again. */
-    "POST /api/password": ({ o }) => { goodPassword(o.password); if (lockedFile(path)) prove(o.old); copy(); lockFile(path, o.password); if (o.clean) for (const n of names()) if (!isLocked(readFileSync(join(copies, n)))) rmSync(join(copies, n)); mcp.forget(); return state(); },
+    "POST /api/password": ({ o }) => { goodPassword(o.password); if (lockedFile(path)) { prove(o.old); copy(); } lockFile(path, o.password); if (o.clean) for (const n of names()) if (!isLocked(readFileSync(join(copies, n)))) rmSync(join(copies, n)); mcp.forget(); return state(); },
     "DELETE /api/password": ({ o }) => { if (!lockedFile(path)) throw new No(409, "This file has no password."); prove(o.old); copy(); unlockFile(path); mcp.forget(); return state(); },
     "POST /api/agents": ({ o }) => { const name = wordsOf(o, "name", 60); if (c.agents.length >= 50) throw new No(400, "Fifty agents are the most."); const key = `rb_${randomBytes(32).toString("base64url")}`; c.agents.push({ id: randomBytes(6).toString("hex"), name, read: !!o.read, since: new Date(now()).toISOString(), hash: hex(key) }); choices.save(); return { key, agents: state().agents }; },
     "DELETE /api/agents": ({ o }) => { const n = c.agents.length; c.agents = c.agents.filter((a) => a.id !== o.id); if (c.agents.length === n) throw new No(404, "It was taken out already."); choices.save(); return state(); },
     "GET /api/copies": () => ({ folder: copies, items: names().map((n) => ({ name: n, size: statSync(join(copies, n)).size, locked: lockedFile(join(copies, n)) })) }),
     "POST /api/copies": () => { copy(); return state(); },
     /** Puts a copy back. What is there now is copied first, so that this can be undone too. */
-    "PUT /api/copies": ({ o }) => { if (!names().includes(o.name)) throw new No(404, "This copy is no longer there."); const data = readFileSync(join(copies, o.name)); if (!isOpen(path)) throw new No(423, "Unlock it first."); if (lockedFile(path) && !isLocked(data) && !o.sure) throw new No(409, "This copy has no password. Putting it back takes the encryption off."); copy(); const next = `${path}.${process.pid}.new`; writeFileSync(next, data, { mode: 0o600, flag: "wx" }); renameSync(next, path); if (isLocked(data)) { try { mcp.forget(); mcp.now(); } catch { lock(); } } else { forgetKey(path); mcp.forget(); } return state(); },
-    "GET /api/export": ({ u }) => { if (u.searchParams.get("as") === "locked") return { raw: readFileSync(path), name: basename(path) }; const b = mcp.now(), next = join(dirname(path), `.${randomBytes(8).toString("hex")}.brain`); try { store(next, b); return { raw: readFileSync(next), name: basename(path) }; } finally { rmSync(next, { force: true }); } },
+    "PUT /api/copies": ({ o }) => { if (!names().includes(o.name)) throw new No(404, "This copy is no longer there."); const data = readFileSync(join(copies, o.name)); if (!isOpen(path)) throw new No(423, "Unlock it first."); if (lockedFile(path) && !isLocked(data) && !o.sure) throw new No(409, "This copy has no password. Putting it back takes the encryption off."); copy(); replace(path, data); if (isLocked(data)) { try { mcp.forget(); mcp.now(); } catch { lock(); } } else { forgetKey(path); mcp.forget(); } return state(); },
+    "GET /api/export": ({ u }) => { if (u.searchParams.get("as") === "locked") return { raw: readFileSync(path), name: basename(path) }; return { raw: pack(mcp.now()), name: basename(path) }; },
     /** Takes in another .brain file. What is there already stays as it is, and nothing comes in twice. */
-    "POST /api/import": async ({ q, u }) => {
-      const data = await body(q, 512 << 20), next = join(dirname(path), `.${randomBytes(8).toString("hex")}.brain`); let from; mcp.now(); writeFileSync(next, data, { mode: 0o600, flag: "wx" });
-      try { if (lockedFile(next)) { const pw = q.headers["x-password"]; if (!pw) throw new No(423, "This file has a password."); try { openLocked(next, decodeURIComponent(pw)); } catch { throw new No(403, "The password is wrong."); } } from = readBrain(next); const files = new Map((from.files ?? []).filter((f) => f.path).map((f) => [f.path, fileOf(from, f.id)])); before(); return merge(from, files); } finally { forgetKey(next); rmSync(next, { force: true }); }
+    "POST /api/import": async ({ q }) => {
+      let data = await body(q, 512 << 20); mcp.now();
+      if (isLocked(data)) { const pw = q.headers["x-password"]; if (!pw) throw new No(423, "This file has a password."); try { data = unseal(data, keyFor(data, decodeURIComponent(pw))); } catch { throw new No(403, "The password is wrong."); } }
+      const from = parse(data, "This file"); before(); return merge(from);
     },
   };
-  const prove = (old) => { try { openLocked(path, String(old ?? "")); } catch { throw new No(403, "The old password is wrong."); } };
-  const merge = (from, bytes) => {
+  /** Every way in that takes the password goes through here, so that all of them share one limit. */
+  const prove = (pw) => {
+    wrong = wrong.filter((t) => t > now() - 60000); if (wrong.length >= 10) throw new No(429, "Too many wrong passwords. Wait a minute.");
+    try { openLocked(path, String(pw ?? "")); } catch (e) { if (e.code !== "LOCKED") throw e; wrong.push(now()); throw new No(403, "The password is wrong."); }
+  };
+  const merge = (from) => {
     const b = readBrain(path), word = (m) => (typeof m === "string" ? m : m.content).trim().toLowerCase(), have = new Set(b.memories.map(word)), chats = new Set((b.conversations ?? []).map((x) => hex(JSON.stringify([x.title, x.messages])))), n = { memories: 0, chats: 0, files: 0 }, names2 = new Map((b.agents ?? []).map((a) => [a.id, a])), key = new Map(), more = new Map();
     for (const a of from.agents ?? []) { let id = a.id; for (let k = 2; names2.has(id) && names2.get(id).name !== a.name; k++) id = `${a.id}-${k}`; key.set(a.id, id); if (!names2.has(id)) { names2.set(id, { ...a, id }); (b.agents ??= []).push({ ...a, id }); } }
-    const as = new Map(); for (const f of from.files ?? []) { const same2 = (b.files ?? []).find((x) => f.sha256 && x.sha256 === f.sha256); if (same2) { as.set(f.id, same2.id); continue; } let id = f.id; for (let k = 2; (b.files ?? []).some((x) => x.id === id); k++) id = `${f.id}-${k}`; as.set(f.id, id); (b.files ??= []).push({ ...f, id }); if (f.path) more.set(f.path, bytes.get(f.path)); n.files++; }
+    const as = new Map(); for (const f of from.files ?? []) {
+      const data = fileOf(from, f.id), sha256 = data ? hex2(data) : undefined, there = (b.files ?? []).find((x) => data ? x.sha256 === sha256 : x.url && x.url === f.url); if (there) { as.set(f.id, there.id); continue; }
+      let id = f.id; for (let k = 2; (b.files ?? []).some((x) => x.id === id); k++) id = `${f.id}-${k}`; as.set(f.id, id); 
+      const at = f.path && `files/${sha256.slice(0, 32)}${extname(f.path).toLowerCase()}`; if (at) more.set(at, data);          // its own name could already belong to another file here
+      (b.files ??= []).push({ ...f, id, ...(data && { sha256 }), ...(at && { path: at }) }); n.files++;
+    }
     const fit = (m) => typeof m === "string" ? m : { ...m, ...(m.by && { by: key.get(m.by) }), ...(Array.isArray(m.files) && { files: m.files.map((x) => as.get(x) ?? x) }) };
     for (const m of from.memories) if (!have.has(word(m))) { have.add(word(m)); b.memories.push(fit(m)); n.memories++; }
     for (const x of from.conversations ?? []) if (!chats.has(hex(JSON.stringify([x.title, x.messages])))) { (b.conversations ??= []).push({ ...x, messages: (x.messages ?? []).map(fit) }); n.chats++; }

@@ -1,5 +1,5 @@
-import { createHash } from "node:crypto";
-import { closeSync, existsSync, mkdirSync, openSync, readFileSync, readSync, renameSync, statSync, writeFileSync } from "node:fs";
+import { createHash, randomBytes } from "node:crypto";
+import { closeSync, existsSync, mkdirSync, openSync, readFileSync, readSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { basename, extname, join, resolve } from "node:path";
 import { createInterface } from "node:readline";
 import { isLocked, keyFor, Locked, newKey, seal, unseal } from "./vault.js";
@@ -31,8 +31,12 @@ export function unlockFile(path) { const b = readBrain(path), was = OPEN.get(ful
 export function readBrain(path) {
   if (!existsSync(path)) throw new Error(`There is no file called ${path}.`);
   if (statSync(path).size > MOST) throw new Error("This file is larger than 512 MB.");
-  let raw = readFileSync(path), inside = null, b;
-  if (isLocked(raw)) { const k = OPEN.get(full(path)); if (!k) throw new Locked(); raw = unseal(raw, k); }
+  const raw = readFileSync(path); if (!isLocked(raw)) return parse(raw, path);
+  const k = OPEN.get(full(path)); if (!k) throw new Locked(); return parse(unseal(raw, k), path);
+}
+/** The same for bytes that are not in a file of their own. */
+export function parse(raw, path) {
+  let inside = null, b;
   if (isZip(raw)) { inside = unzip(raw, MOST); if (!inside.has("brain.json")) throw new Error(`${path} is a ZIP without a brain.json in it.`); raw = inside.get("brain.json")(); }
   try { b = JSON.parse(raw.toString("utf8").replace(/^\uFEFF/, "")); } catch (e) { throw new Error(`${path} is not valid JSON: ${e.message}`); }
   const wrong = problems(b); if (wrong.length) throw new Error(`${path} is not a brain file yet:\n- ${wrong.slice(0, 10).join("\n- ")}${wrong.length > 10 ? `\nand ${wrong.length - 10} more` : ""}`);
@@ -120,14 +124,22 @@ export function addTo(path, content, now = new Date(), { by, model, kind, tags, 
   if (b.memories.some((m) => (typeof m === "string" ? m : m.content).trim().toLowerCase() === said.toLowerCase())) return false;
   b.memories.push(some({ content: said, aspect, sensitivity: PRIVATE.includes(aspect) ? "confidential" : undefined, kind, tags, date: now.toISOString(), by: agent(b, by), model })); store(path, b); return true;
 }
-/** Writes plain JSON, or a ZIP if something lies beside it. The old file stays until the new one is complete. */
+/** Puts a complete file in the place of the old one. If anything fails, the old one stays and nothing is left behind. */
+export function replace(path, data) {
+  const next = `${path}.${randomBytes(6).toString("hex")}.new`;
+  try { writeFileSync(next, data, { mode: 0o600, flag: "wx" }); renameSync(next, path); } catch (e) { rmSync(next, { force: true }); throw e; }
+}
+/** The bytes of a brain that anybody can read: plain JSON, or a ZIP if something lies beside it. */
+export function pack(b, more = new Map()) {
+  const json = Buffer.from(JSON.stringify(b, null, 1) + "\n"), inside = INSIDE.get(b), used = new Set((b.files ?? []).map((f) => f.path).filter(text));
+  const beside = [...used].map((p) => [p, more.get(p) ?? inside?.get(p)?.()]); let n = json.length + 65536; for (const [p, d] of beside) { if (!d) throw new Error(`${p} is missing.`); n += d.length + 512; }
+  if (n > MOST) throw new Error("A brain can have up to 512 MB. Take out a few files first.");          // a larger one could not be opened again
+  if (beside.length) INSIDE.set(b, new Map(beside.map(([p, d]) => [p, () => d])));
+  return beside.length ? zip([["brain.json", json], ...beside]) : json;
+}
 export function store(path, b, more = new Map(), plain = false) {
   const k = OPEN.get(full(path)); if (!k && !plain && lockedFile(path)) throw new Locked();          // a locked file is never replaced by a readable one
-  const next = `${path}.${process.pid}.new`, json = JSON.stringify(b, null, 1) + "\n", inside = INSIDE.get(b), used = new Set((b.files ?? []).map((f) => f.path).filter(text));
-  const beside = [...used].map((p) => [p, more.get(p) ?? inside?.get(p)?.()]); for (const [p, d] of beside) if (!d) throw new Error(`${p} is missing.`);
-  const data = beside.length ? zip([["brain.json", Buffer.from(json)], ...beside]) : Buffer.from(json);
-  writeFileSync(next, k ? seal(data, k) : data, { mode: 0o600, flag: "wx" }); renameSync(next, path);
-  if (beside.length) INSIDE.set(b, new Map(beside.map(([p, d]) => [p, () => d])));
+  const data = pack(b, more); replace(path, k ? seal(data, k) : data);
 }
 
 const PICTURES = { png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", gif: "image/gif", webp: "image/webp", pdf: "application/pdf", mp3: "audio/mpeg", ogg: "audio/ogg", wav: "audio/wav", m4a: "audio/mp4", mp4: "video/mp4", txt: "text/plain", md: "text/markdown", csv: "text/csv", json: "application/json" };

@@ -116,6 +116,29 @@ test("bringing in another brain keeps what is there, and nothing comes twice", a
   const other = join(dir, "other.brain"); addTo(other, "A secret garden"); lockFile(other, "a password of its own"); forgetKey(other); const locked = readFileSync(other); assert.equal((await ask("POST import", null, { raw: locked })).code, 423); assert.equal((await ask("POST import", null, { raw: locked, head: { "X-Password": "nope" } })).code, 403); assert.equal((await ask("POST import", null, { raw: locked, head: { "X-Password": encodeURIComponent("a password of its own") } })).d.memories, 1); assert.deepEqual(readdirSync(dir).filter((n) => n.startsWith(".")), []);
 });
 
+test("a file that comes in never takes the place of another one with the same name inside", async () => {
+  const { fileOf } = await import("../lib/file.js");
+  // Both are changed by hand to the very same id and path inside.
+  const { zip } = await import("../lib/zip.js"), raw = (says) => zip([["brain.json", Buffer.from(JSON.stringify({ format: "recap.brain/2", memories: [], files: [{ id: "f", name: "a.txt", type: "text/plain", path: "files/a.txt" }] }))], ["files/a.txt", Buffer.from(says)]]);
+  writeFileSync(file, raw("mine")); await start(); assert.equal((await ask("POST import", null, { raw: raw("theirs") })).d.files, 1); assert.equal((await ask("POST import", null, { raw: raw("theirs") })).d.files, 0);
+  const b = readBrain(file); assert.deepEqual(b.files.map((f) => fileOf(b, f.id).toString()), ["mine", "theirs"]);
+});
+
+test("no way around the limit on guesses, nothing readable on the disk, and a failed save blocks nothing", async () => {
+  await start(); await ask("POST memories", { content: "The NAS is called Otto" }); await ask("POST password", { password: PASS, clean: true });
+  // Watches the folder while the readable export is made: it must never touch the disk.
+  const { watch } = await import("node:fs"), seen = [], w = watch(dir, (_, n) => seen.push(n)); assert.match(JSON.stringify((await ask("GET export")).d), /Otto/); await new Promise((f) => setTimeout(f, 50)); w.close(); assert.deepEqual(seen, []);
+  await ask("POST lock", {}); for (let i = 0; i < 10; i++) assert.equal((await ask(i % 2 ? "POST password" : "DELETE password", { password: "a new long one", old: `guess number ${i}` })).code, 403);
+  for (const way of ["POST password", "DELETE password", "POST unlock"]) assert.equal((await ask(way, { password: PASS, old: PASS })).code, 429);
+  clock += 61000; assert.equal((await ask("POST unlock", { password: PASS })).code, 200);
+  writeFileSync(`${file}.${process.pid}.new`, "left behind by a crash"); assert.equal((await ask("POST memories", { content: "Still works" })).code, 200);
+});
+
+test("a brain that would be too large to open again is not saved", () => {
+  addTo(file, "The NAS is called Otto"); const b = readBrain(file); b.files = Array.from({ length: 21 }, (_, i) => ({ id: `${i}`, path: `files/${i}` })); const big = Buffer.alloc(25 << 20);
+  assert.throws(() => store(file, b, new Map(b.files.map((f) => [f.path, big]))), /up to 512 MB/); assert.equal(readBrain(file).memories.length, 1);
+});
+
 test("the commands: home, lock and unlock", async () => {
   const run = (args, { input = "", env = {} } = {}) => new Promise((ok) => { const p = spawn(process.execPath, [BIN, ...args], { cwd: dir, env: { PATH: "", HOME: dir, RECAP_HOME: join(dir, "own"), ...env } }); let out = ""; p.stdout.on("data", (d) => out += d); p.stderr.on("data", (d) => out += d); p.on("close", (code) => ok({ code, out })); p.stdin.end(input); });
   await run(["brain", "add", file, "The NAS is called Otto"]); assert.match((await run(["brain", "lock", file], { input: PASS })).out, /Encrypted/); assert.ok(lockedFile(file)); assert.match((await run(["brain", "ask", file, "nas"], { input: PASS })).out, /Otto/); assert.match((await run(["brain", "ask", file, "nas"], { input: "wrong wrong wrong" })).out, /password is wrong/); assert.match((await run(["brain", "mcp", file])).out, /locked/);
