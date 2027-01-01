@@ -25,7 +25,7 @@ function power() {
 var many = (n) => Math.round(n * [0.4, 0.5, 1, 1.7][power()]);
 
 // lib/colors.ts
-var HUES = { dark: ["#338ced", "#e76624", "#00a888", "#d28e05", "#e24d8b", "#0aac23", "#9887ef", "#eb6263"], light: ["#257de0", "#d95a1a", "#00806a", "#a87400", "#d4568b", "#008a17", "#6a4ce2", "#d93a3b"] }, GREY = { dark: "#6f747e", light: "#7b808b" }, ORDER = ["coding", "work", "home", "money", "people", "food", "learning", "health", "travel", "creative", "hobbies", "tech", "admin"];
+var HUES = { dark: ["#338ced", "#e76624", "#00a888", "#d28e05", "#e24d8b", "#0aac23", "#9887ef", "#eb6263"], light: ["#257de0", "#d95a1a", "#00806a", "#a87400", "#d4568b", "#008a17", "#6a4ce2", "#d93a3b"] }, GREY = { dark: "#6f747e", light: "#7b808b" }, MATTE = "#17181c", ORDER = ["coding", "work", "home", "money", "people", "food", "learning", "health", "travel", "creative", "hobbies", "tech", "admin"];
 function topicColors(ids, light) {
   let hues = light ? HUES.light : HUES.dark, taken = /* @__PURE__ */ new Set(), out = {};
   for (let id of ids.filter((x) => x !== "other").slice(0, 8)) {
@@ -176,10 +176,10 @@ var MOST = 12e3, Plain = class {
     let { c, el, o, pos, seed, lens } = this, W = el.width, H = el.height, base = Math.max(1.9, H / 290);
     c.globalCompositeOperation = "source-over", c.clearRect(0, 0, W, H), o.light || (c.globalCompositeOperation = "lighter"), this.order.forEach((list, g) => {
       let on = this.focus < 0 || this.focus === g ? 1 : 0.16, count = Math.floor(list.length * this.share);
-      c.fillStyle = `rgb(${o.colors[g].map((v) => Math.round((o.light ? v * 0.8 : v * 0.9 + 0.1) * 255)).join()})`;
+      c.fillStyle = `rgb(${o.colors[g].map((v) => Math.round((o.light ? v * 0.4 + 0.05 : v * 0.9 + 0.1) * 255)).join()})`;
       for (let i = 0; i < count; i++) {
         let j = list[i] * 3, z = pos[j + 2], k = o.flat ? 1 : 3.4 / (3.4 - z), near = Math.max(0, Math.min(1, (z + 0.25) / 0.8)), s = seed[list[i]], size = base * (0.6 + s * s) * k;
-        c.globalAlpha = (o.light ? 0.2 + near * 0.7 : 0.28 + near * 0.72) * on * this.born, c.fillRect((pos[j] * lens[0] * k + 1) / 2 * W - size / 2, (1 - pos[j + 1] * lens[1] * k) / 2 * H - size / 2, size, size);
+        c.globalAlpha = (o.light ? 0.34 + near * 0.66 : 0.28 + near * 0.72) * on * this.born, c.fillRect((pos[j] * lens[0] * k + 1) / 2 * W - size / 2, (1 - pos[j + 1] * lens[1] * k) / 2 * H - size / 2, size, size);
       }
     }), c.globalAlpha = 1;
   }
@@ -243,8 +243,9 @@ void main() {
   float thought = pow(max(0., sin(dot(aAt, vec3(2.3, 3.1, 1.7)) * 2.2 - uTime * 1.5 + sin(aAt.y * 5. + uTime * .4) * 1.3)), 26.) * near;
   float on = uFocus < 0. || abs(uFocus - aGroup) < .5 ? 1. : .16;
   vec3 c = uColor[int(aGroup)];
+  if (uLight > .5) c = mix(c, vec3(.075, .078, .09), .6);          // by day: matte, like ink on paper
   c = mix(c, uLight > .5 ? c * .55 : vec3(1.), thought * .4 + min(length(aVel) * .18, .3));
-  float a = (uLight > .5 ? .12 + near * .7 : .05 + near * .6 + thought * .4) * on * uFade;
+  float a = (uLight > .5 ? .34 + near * .66 : .05 + near * .6 + thought * .4) * on * uFade;
   if (uGlow > .5) a *= .02 * (.5 + near + thought * 1.2);
   vColor = vec4(c * a, a);
   gl_PointSize = uSize * (.55 + aSeed * aSeed * 1.5 + thought * .5) * (uFlat > .5 ? 1. : 3.4 / depth) * (on > .5 && uFocus >= 0. ? 1.2 : 1.) * (uGlow > .5 ? 9. : 1.);
@@ -517,7 +518,7 @@ var STAGES = [[0, "One dot", "Everybody starts here."], [0.1, "First connections
 // lib/home-brain.ts
 var was = 0, simple = !1;
 function show(box, o) {
-  let still = matchMedia("(prefers-reduced-motion: reduce)").matches || !chip(), g = growth(o.things), base = brain(many(innerWidth < 640 ? 14e3 : 34e3), o.weights.length ? o.weights : [1]), whole = g >= 0.4, spots = whole ? middles(base, o.weights.length) : [], from = still ? g : was, colors = (o.colors.length ? o.colors : [o.light ? "#5457e5" : "#6366f1"]).map(rgb), field = null, timer = 0;
+  let still = matchMedia("(prefers-reduced-motion: reduce)").matches || !chip(), g = growth(o.things), base = brain(many(innerWidth < 640 ? 14e3 : 34e3), o.weights.length ? o.weights : [1]), whole = g >= 0.4, spots = whole ? middles(base, o.weights.length) : [], from = still ? g : was, colors = (o.colors.length ? o.colors : [o.light ? MATTE : "#6366f1"]).map(rgb), field = null, timer = 0;
   simple ||= !chip();
   let start = () => {
     box.querySelector("canvas")?.remove(), field?.destroy();
