@@ -1,0 +1,27 @@
+# Your NAS and your online memory: a copy home every night, and a folder that goes online.
+# Steps: https://recapmemory.com/guides/ai-memory-on-a-nas
+# Put your keys into a file called .env beside this one:
+#   RECAP_BACKUP_KEY=...     a key that may look (Apps, Create access key)
+#   RECAP_SEND_KEY=...       a key for "Phone, Siri or GitHub". Only for the second part
+x-recap: &recap
+  image: node:22-alpine
+  restart: unless-stopped
+
+services:
+  # Every night your online memories come home as a file. The last 14 are kept.
+  backup:
+    <<: *recap
+    environment:
+      RECAP_KEY: ${RECAP_BACKUP_KEY:?Put RECAP_BACKUP_KEY into the .env file}
+      RECAP_HOME: /data/settings
+    volumes:
+      - ./data:/data
+    command: ["npx", "--yes", "https://recapmemory.com/downloads/recap-memory.tgz", "backup", "/data/copies"]
+
+  # Off until you turn it on: take away the # in front of the five lines below.
+  # Everything in the folder ./to-online then goes to your online memory, now and whenever you add something.
+  # send:
+  #   <<: *recap
+  #   environment: { RECAP_KEY: "${RECAP_SEND_KEY}", RECAP_HOME: /data/settings }
+  #   volumes: ["./data:/data", "./to-online:/inbox:ro"]
+  #   command: ["npx", "--yes", "https://recapmemory.com/downloads/recap-memory.tgz", "send", "/inbox"]

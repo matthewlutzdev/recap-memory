@@ -232,6 +232,25 @@ export const attachData = (path, name, data, about = "", now = new Date()) => al
   if (said) b.memories.push({ id: newId(), content: said, date: now.toISOString(), files: [id] });
   store(path, b, new Map([[at, data]])); return "file";
 });
+/** The values of keys and passwords are taken out of code. Rather one too many than one too few. */
+const HIDDEN = [/-----BEGIN [A-Z ]*PRIVATE KEY-----[\s\S]*?(?:-----END [A-Z ]*PRIVATE KEY-----|$)/g, /\b(?:sk-[A-Za-z0-9_-]{16,}|gh[pousr]_[A-Za-z0-9]{20,}|github_pat_\w{20,}|AKIA[0-9A-Z]{16}|xox[abprs]-[\w-]{10,}|AIza[\w-]{30,}|rcm_[\w-]{20,})/g, /\b(?:(?:sk|rk|pk)_(?:live|test)|whsec|re|ss|npm|glpat|hf|sbp)[_.-][\w.-]{16,}/g, /(?<=:\/\/)[^\s:/@"']+:[^\s:/@"']{3,}(?=@)/g, /(?<=(?:password|passwd|passphrase|secret|api[_-]?key|token|credential)\w{0,40}["']?\s{0,4}[:=]\s{0,4}["'`])(?!https?:\/\/)[^"'`\s]{6,}(?=["'`])/gi, /(?<=^\s{0,20}(?:export\s+|ENV\s+)?[A-Z0-9_]{0,40}(?:PASSWORD|PASSWD|SECRET|TOKEN|API_?KEY)[A-Z0-9_]{0,40}=)[^\s"'$(]{6,}/gm];
+export const withoutSecrets = (code) => HIDDEN.reduce((t, rx) => t.replace(rx, "[secret removed]"), code);
+/** A file of code in pieces that are found by themselves, split between functions where it can be. Each begins with the name of its file. */
+export function pieces(file, source) {
+  const mark = /\.(sql|lua)$/.test(file) ? "--" : /\.(py|rb|sh|ex)$/.test(file) ? "#" : "//", out = []; let part = [], size = 0, blank = true;
+  for (let line of withoutSecrets(source).split(/\r?\n/)) { line = line.trimEnd().slice(0, 2000); if (part.length && (size > 3000 || size > 1500 && blank && /^[A-Za-z@#/<*.]/.test(line))) { out.push(part); part = []; size = 0; } part.push(line); size += line.length + 1; blank = !line; }
+  return [...out, part].map((p) => p.join("\n").replace(/^\n+|\n+$/g, "")).filter((t) => /\w/.test(t)).map((t) => `${mark} ${file}\n${t}`);
+}
+/** Files of code, each as [name, text]. What is no longer in a newer copy of a file stays as history. Gives the number of new pieces. */
+export const addCode = (path, files, now = new Date(), about = "") => alone(path, () => {
+  const b = open(path, now), date = now.toISOString(), have = new Map(); let n = 0, gone = 0; for (const m of b.memories) if (m?.code?.path) (have.get(m.code.path) ?? have.set(m.code.path, new Map()).get(m.code.path)).set(m.content, m);
+  for (const [name, source] of files) {
+    if (source.length > 400_000 || source.includes("\0")) continue; const old = have.get(name) ?? new Map(), now2 = new Set(pieces(name, source));
+    for (const t of now2) { const was = old.get(t); if (was) { if (was.status === "outdated") { delete was.status; delete was.valid_to; n++; } continue; } n++; b.memories.push(some({ id: newId(), content: t, kind: "code", tags: about.trim() ? [about.trim().slice(0, 60)] : [], date, code: some({ language: CODE[extname(name).slice(1).toLowerCase()], path: name }) })); }
+    if (name.includes("/") && now2.size) for (const [t, m] of old) if (!now2.has(t) && m.status !== "outdated" && t.startsWith(`${t.split(" ", 1)[0]} ${name}\n`)) { m.status = "outdated"; m.valid_to = date; gone++; }
+  }
+  if (n || gone) store(path, b); return n;
+});
 /** Writes the pictures and files of a brain into a folder. No name in the file can lead out of it, and nothing is replaced. */
 export function unpack(path, folder) {
   const b = readBrain(path), done = []; mkdirSync(folder, { recursive: true });

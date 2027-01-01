@@ -28,6 +28,12 @@ const HELP = `Recap Memory: one memory for the AI agents on your computer.
   npx recap-memory brain speed       How fast the search is on this computer
   npx recap-memory brain sync FILE    Keep a file and your online memories in step. It asks first. --pull, --push: one way
   npx recap-memory brain save FILE    Your online memories as a file (needs the sign-in)
+  npx recap-memory brain fetch FILE https://github.com/you/app      A public project or a web page
+
+  For a home server or NAS. They go on until you stop them, and only read your folders:
+  npx recap-memory home FILE --watch FOLDER       Whatever lands in the folder goes into the file
+  npx recap-memory send FOLDER                    ... or into your online memory. Needs a key: RECAP_KEY
+  npx recap-memory backup FOLDER                  Your online memories as a file, every night. Keeps 14
 
   npx recap-memory login              Only sign in
   npx recap-memory disconnect [agent] Take it out of one agent, or of all
@@ -46,7 +52,7 @@ const err = (t) => console.error(t), clean = (t) => String(t ?? "").replace(/[\u
 class Wrong extends Error {}
 
 async function main() {
-  let o; try { o = parseArgs({ allowPositionals: true, options: { as: { type: "string" }, key: { type: "boolean" }, yes: { type: "boolean", short: "y" }, "read-only": { type: "boolean" }, aspect: { type: "string" }, port: { type: "string" }, host: { type: "string" }, quiet: { type: "boolean" }, pull: { type: "boolean" }, push: { type: "boolean" }, topic: { type: "string" }, help: { type: "boolean", short: "h" }, version: { type: "boolean", short: "v" } } }); } catch (e) { throw new Wrong(e.message); }
+  let o; try { o = parseArgs({ allowPositionals: true, options: { as: { type: "string" }, key: { type: "boolean" }, yes: { type: "boolean", short: "y" }, "read-only": { type: "boolean" }, aspect: { type: "string" }, port: { type: "string" }, host: { type: "string" }, watch: { type: "string" }, once: { type: "boolean" }, quiet: { type: "boolean" }, pull: { type: "boolean" }, push: { type: "boolean" }, topic: { type: "string" }, help: { type: "boolean", short: "h" }, version: { type: "boolean", short: "v" } } }); } catch (e) { throw new Wrong(e.message); }
   const { values: v, positionals: [what = "help", ...rest] } = o;
   if (v.version) return console.log(JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version);
   if (v.help || what === "help") return console.log(HELP);
@@ -57,10 +63,24 @@ async function main() {
   if (what === "brain") return brain(rest, v);
   if (what === "home") {
     const port = v.port === undefined ? 7722 : Number(v.port); if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Wrong("--port has to be a number up to 65535.");
-    const { openHome } = await import("../lib/home.js"), home = await openHome({ file: rest[0], port, host: v.host });
-    err(`Your dashboard:\n\n  ${home.url}\n\nThe end of that address is your sign-in. Do not share it.\nYour memory: ${home.file}\n${v.host && !/^(127\.|localhost$|::1$)/.test(v.host) ? `Others who reach ${v.host} can try to get in, and the connection is not encrypted. Use this only in a network you trust.\n` : ""}Stop with Ctrl+C.`);
+    const { openHome } = await import("../lib/home.js"), home = await openHome({ file: rest[0], port, host: v.host, inbox: v.watch });
+    err(`Your dashboard:\n\n  ${home.url}\n\nThe end of that address is your sign-in. Do not share it.\nYour memory: ${home.file}\n${v.watch ? `Watching: ${v.watch}\n` : ""}${v.host && !/^(127\.|localhost$|::1$)/.test(v.host) ? `Others who reach ${v.host} can try to get in, and the connection is not encrypted. Use this only in a network you trust.\n` : ""}Stop with Ctrl+C.`);
     for (const stop of ["SIGINT", "SIGTERM"]) process.once(stop, () => { home.close(); setTimeout(() => process.exit(0), 200); });
     if (!v.quiet && process.stdout.isTTY) (await import("../lib/login.js")).openBrowser(home.first); return;
+  }
+
+  if (what === "send" || what === "backup") {
+    const folder = rest[0]; if (!folder) throw new Wrong(`Write: ${what} and then the folder.`); const line = (t) => err(`${new Date().toISOString().slice(0, 16).replace("T", " ")}  ${clean(t)}`), { nightly, online, watch } = await import("../lib/watch.js"), { RecapMemory, SITE, safeSite } = await import("../lib/client.js"), { folder: home } = await import("../lib/home.js"); let job;
+    if (what === "send") {
+      const key = process.env.RECAP_KEY; if (!key) throw new Wrong("Make a key online, under Apps, Every day, and put it into RECAP_KEY."); const site = safeSite(process.env.RECAP_SITE || SITE);
+      err(`Everything in ${folder} goes to ${site}, now and whenever something is added. Files stay where they are. Stop with Ctrl+C.`);
+      job = watch(folder, { give: online(site, key), seen: `${home()}/sent.json`, say: line, every: v.once ? 2000 : 30000 }); if (v.once) { await new Promise((f) => setTimeout(f, 2500)); await job.look(); job.stop(); return; }
+    } else {
+      const { mkdirSync, readdirSync, rmSync } = await import("node:fs"), { join } = await import("node:path"); mkdirSync(folder, { recursive: true }); const me = new RecapMemory({ profile: v.as });
+      const run = async () => { const name = `online-${new Date().toISOString().slice(0, 10)}.brain`, n = await saveOnline(join(folder, name), me); for (const old of readdirSync(folder).filter((x) => /^online-\d{4}-\d\d-\d\d\.brain$/.test(x)).sort().reverse().slice(14)) rmSync(join(folder, old)); return `${name}: ${n} memories`; };
+      if (v.once) return line(await run()); job = nightly(run, line); err(`A copy of your online memories now and every night, in ${folder}. Stop with Ctrl+C.`);
+    }
+    for (const stop of ["SIGINT", "SIGTERM"]) process.once(stop, () => { job.stop(); setTimeout(() => process.exit(0), 200); }); return;
   }
 
   const { RecapMemory, SITE, safeSite } = await import("../lib/client.js"), memory = () => new RecapMemory({ profile: v.as });
@@ -105,6 +125,12 @@ async function main() {
   throw new Wrong(`There is no command called ${clean(what)}.`);
 }
 
+/** What the key may see of the online memory, as a file. It replaces the file only when everything has arrived. */
+async function saveOnline(file, me) {
+  const { newBrain, store } = await import("../lib/brain.js"), all = new Map(); for (let offset = 0; offset !== null;) { const r = await me.list({ limit: 100, offset, sort: "oldest", include_outdated: true }); for (const m of r.memories) all.set(m.id, m); offset = r.next_offset ?? null; }
+  store(file, { ...newBrain(), created_at: undefined, exported_at: new Date().toISOString(), memories: [...all.values()].map((m) => Object.fromEntries(["id", "content", "kind", "topic", "tags", "brain", "project", "status", "date", "valid_to"].filter((k) => m[k] != null && m[k] !== "" && !(Array.isArray(m[k]) && !m[k].length)).map((k) => [k, m[k]]))) }); return all.size;
+}
+
 async function brain([how, file, ...more], v) {
   const said = more.join(" ").trim();
   if (how === "speed") {
@@ -112,7 +138,7 @@ async function brain([how, file, ...more], v) {
     console.log(`${"Memories".padStart(9)}  First search  Every next one`); for (const r of speed()) console.log(`${r.memories.toLocaleString("en").padStart(9)}  ${ms(r.first).padStart(12)}  ${ms(r.after).padStart(14)}`);
     return console.log(`\n${clean(cpus()[0]?.model ?? "This computer").trim()}, Node ${process.versions.node}. Made-up memories, no internet.`);
   }
-  if (!["check", "ask", "add", "attach", "unpack", "convert", "mcp", "save", "import", "lock", "unlock", "sync"].includes(how) || !file) throw new Wrong("Write: brain check, ask, add, attach, import, unpack, convert, lock, unlock, mcp, save or sync, and then the file. Or: brain speed.");
+  if (!["check", "ask", "add", "attach", "unpack", "convert", "mcp", "save", "import", "lock", "unlock", "sync", "fetch"].includes(how) || !file) throw new Wrong("Write: brain check, ask, add, attach, import, unpack, convert, lock, unlock, mcp, save or sync, and then the file. Or: brain speed.");
   if (["ask", "add", "attach", "unpack", "convert"].includes(how) && !said) throw new Wrong(`Write something after the file.`);
   const { ASPECTS, FORMAT, addTo, attach, lockedFile, lockFile, newBrain, openLocked, readBrain, searchBrain, serveBrain, store, unlockFile, unpack } = await import("../lib/brain.js");
   if (lockedFile(file)) {
@@ -120,11 +146,10 @@ async function brain([how, file, ...more], v) {
     openLocked(file, given ?? await secret("Password: "));
   }
   if (how === "lock") { if (!process.stdin.isTTY && lockedFile(file)) throw new Wrong("It has a password already."); const one = await secret("New password, at least 10 characters: "); if (process.stdin.isTTY && one !== await secret("Once more: ")) throw new Wrong("The two are different."); lockFile(file, one); return err("Encrypted. If you forget the password, nobody can open it again."); }
-  if (how === "import") {
-    if (!more[0]) throw new Wrong("Write: brain import FILE EXPORT"); const { fromExport } = await import("../lib/exports.js"), { merge, parse } = await import("../lib/brain.js"), { isLocked, keyFor, unseal } = await import("../lib/vault.js");
-    let raw = readFileSync(more[0]); if (isLocked(raw)) raw = unseal(raw, keyFor(raw, await secret(`Password of ${more[0]}: `)));
-    let from; try { from = parse(raw, more[0]); } catch (e) { from = /\.brain$/i.test(more[0]) ? null : fromExport(raw, more[0]); if (!from) throw e; }
-    const n = merge(file, from); return err(`Added ${n.memories} memories, ${n.chats} chats and ${n.files} files.`);
+  if (how === "import" || how === "fetch") {
+    if (!more[0]) throw new Wrong(`Write: brain ${how} FILE ${how === "fetch" ? "LINK" : "EXPORT"}`); const { fetched, take } = await import("../lib/take.js"), { isLocked, keyFor, unseal } = await import("../lib/vault.js");
+    let f; if (how === "fetch") f = await fetched(more[0]); else { let raw = readFileSync(more[0]); if (isLocked(raw)) raw = unseal(raw, keyFor(raw, await secret(`Password of ${more[0]}: `))); f = { name: more[0].split(/[\\/]/).pop(), data: raw, about: more.slice(1).join(" ") }; }
+    const n = take(file, f.name, f.data, { about: f.about }); if (!n) throw new Error("There is nothing in this file that we know how to read."); return err(`Added ${n.memories} memories, ${n.chats} chats and ${n.files} files.`);
   }
   if (how === "unlock") { if (!lockedFile(file)) return err("It has no password."); unlockFile(file); return err("It has no password now. Everybody who gets the file can read it."); }
   if (how === "mcp") return serveBrain(file, { readOnly: v["read-only"] });
@@ -142,10 +167,7 @@ async function brain([how, file, ...more], v) {
   const { existsSync } = await import("node:fs");
   if (how === "convert") { if (existsSync(more[0]) && !v.yes) throw new Wrong(`${more[0]} exists. Choose another name, or add --yes to replace it.`); const b = readBrain(file); b.format = FORMAT; store(more[0], b); return err(`Wrote ${more[0]}.`); }
   if (existsSync(file) && !v.yes) throw new Wrong(`${file} exists. Choose another name, or add --yes to replace it.`);
-  const { RecapMemory } = await import("../lib/client.js"), me = new RecapMemory({ profile: v.as }), all = new Map();
-  for (let offset = 0; offset !== null;) { const r = await me.list({ limit: 100, offset, sort: "oldest", include_outdated: true }); for (const m of r.memories) all.set(m.id, m); offset = r.next_offset ?? null; }
-  store(file, { ...newBrain(), created_at: undefined, exported_at: new Date().toISOString(), memories: [...all.values()].map((m) => Object.fromEntries(["id", "content", "kind", "topic", "tags", "brain", "project", "status", "date", "valid_to"].filter((k) => m[k] != null && m[k] !== "" && !(Array.isArray(m[k]) && !m[k].length)).map((k) => [k, m[k]]))) });
-  err(`Saved ${all.size} memories in ${file}. The file is not encrypted, so keep it private. For your chats as well, open recapmemory.com/export.`);
+  const { RecapMemory } = await import("../lib/client.js"); err(`Saved ${await saveOnline(file, new RecapMemory({ profile: v.as }))} memories in ${file}. The file is not encrypted, so keep it private. For your chats as well, open recapmemory.com/export.`);
 }
 
 /** Reads one line without showing it, or from a pipe. */

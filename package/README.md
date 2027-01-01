@@ -86,7 +86,7 @@ It has five tools:
 
 No agent can delete. That is yours alone, in the dashboard.
 
-**Bring what you have.** Exports of ChatGPT and Claude, the memory file of the MCP memory server, and lists from Mem0 are read on your own computer:
+**Bring what you have.** A GitHub project or a web page (`recap-memory brain fetch my.brain github.com/you/app`), Word, PowerPoint, code and photos as ZIP. Exports of ChatGPT and Claude, the memory file of the MCP memory server, and lists from Mem0 are read on your own computer:
 
 ```sh
 recap-memory brain import my.brain chatgpt-export.zip
@@ -121,7 +121,8 @@ You choose what is on it. Add or remove a part at any time, and nothing is delet
 | Part | What it does |
 |---|---|
 | **Home** | Your memory as a brain. It starts as one dot and grows with what you add. Every colour is a topic |
-| **Import** | Drop any file on the page: a brain, a ChatGPT or Claude export, pictures, documents or code |
+| **New memory** | Write, say it, drop files, or paste a link to a GitHub project or a web page (from version 0.8) |
+| **Import** | Drop any file on the page: a brain, a ChatGPT or Claude export, pictures, PDF, Word, PowerPoint, code, or a ZIP of a project or of photos |
 | **Memory** | Add, search, change, mark as outdated, delete and undo. Find duplicates, and see everything by month (from version 0.7) |
 | **Chats** | Read and search the chats your agents saved |
 | **Vault** | Pictures, documents and code, up to 25 MB each |
@@ -130,7 +131,21 @@ You choose what is on it. Add or remove a part at any time, and nothing is delet
 | **Local docs** | The handbook, and your own documents, without internet |
 | **Backups** | A copy before the first change of a day. Put one back, bring a brain in, save it |
 
-It listens to your own computer only, needs a sign-in, and never asks the internet for anything. The handbook inside shows how to run it as a service, behind your own HTTPS address, and with Docker.
+It listens to your own computer only, needs a sign-in, and goes out to the internet only when you paste a link. The handbook inside shows how to run it as a service, behind your own HTTPS address, and with Docker.
+
+### A folder that remembers, and a NAS
+
+From version 0.8. Point it at a folder, and whatever lands there is remembered: notes, scans, photos, code. Your files are only read, never changed.
+
+```sh
+recap-memory home my.brain --watch ~/inbox     # into your own file, at home
+RECAP_KEY=... recap-memory send ~/inbox        # into your online memory instead
+RECAP_KEY=... recap-memory backup ~/copies     # your online memories as a file, every night
+```
+
+For Synology, QNAP, Unraid and TrueNAS there are [setup files](https://github.com/matthewlutzdev/recap-memory/tree/main/examples/nas) and [steps, click by click](https://recapmemory.com/guides/ai-memory-on-a-nas). They have not been tried on a real NAS yet. If you do, [tell us how it went](https://github.com/matthewlutzdev/recap-memory/issues).
+
+**What is read:** the text of Word, PowerPoint and web pages, code without its libraries and passwords, and from a Google Photos export the day, the people and the description. Pictures and PDF files are kept, but this version does not look inside them.
 
 ### Search by meaning, if you want it
 

@@ -1,0 +1,22 @@
+# Recap Memory on your NAS, offline: one file with your memory, a dashboard, and an MCP server for your AI.
+# Steps: https://recapmemory.com/guides/ai-memory-on-a-nas
+services:
+  recap-memory:
+    image: node:22-alpine
+    restart: unless-stopped
+    ports:
+      - "7722:7722"
+    environment:
+      RECAP_HOME: /data/settings
+    volumes:
+      - ./data:/data              # your memory (my.brain) and its copies
+      - ./inbox:/inbox:ro         # whatever lands here is remembered. It is only read, never changed
+    # The first start downloads the program into ./data/app. After that it needs no internet.
+    # To update: delete ./data/app and start again. Your memory is beside it and stays.
+    command:
+      - sh
+      - -c
+      - >-
+        P=/data/app/node_modules/recap-memory/bin/recap-memory.js;
+        [ -f $$P ] || npm install --prefix /data/app --no-audit --no-fund https://recapmemory.com/downloads/recap-memory.tgz;
+        exec node $$P home /data/my.brain --host 0.0.0.0 --watch /inbox --quiet

@@ -69,6 +69,7 @@ recap-memory brain add my.brain "The NAS is called Otto"
 recap-memory brain ask my.brain "what is the NAS called"
 recap-memory brain mcp my.brain        # a local MCP server
 recap-memory home my.brain             # your own dashboard
+recap-memory home my.brain --watch ~/inbox   # and a folder it learns from
 recap-memory brain import my.brain chatgpt-export.zip     # from version 0.6
 recap-memory brain speed               # measure it on your own machine
 ```

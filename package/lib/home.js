@@ -3,14 +3,14 @@ import { chmodSync, copyFileSync, existsSync, mkdirSync, readdirSync, readFileSy
 import { createServer } from "node:http";
 import { homedir } from "node:os";
 import { basename, dirname, extname, join, resolve } from "node:path";
-import { addTo, alike, alone, answers, ASPECTS, attachData, fileOf, forgetKey, idOf, isOpen, lockedFile, lockFile, merge, newBrain, openLocked, pack, parse, problems, readBrain, replace, searchBrain, store, unlockFile } from "./brain.js";
-import { fromExport } from "./exports.js";
+import { addTo, alike, alone, answers, ASPECTS, attachData, fileOf, forgetKey, idOf, isOpen, lockedFile, lockFile, newBrain, openLocked, pack, problems, readBrain, replace, searchBrain, store, unlockFile } from "./brain.js";
 import { atHome, meaning } from "./meaning.js";
+import { fetched, take } from "./take.js";
 import { LABEL, topicOf, topicsOf } from "./topics.js";
 import { goodPassword, isLocked, keyFor, same, unseal } from "./vault.js";
-import { isZip, unzip } from "./zip.js";
+import { intoBrain, watch } from "./watch.js";
 
-/** The dashboard for one .brain file. It runs on this computer, listens only to this computer, and calls nobody. */
+/** The dashboard for one .brain file. It runs on this computer, listens only to this computer, and calls nobody but the address of a link that you give it. */
 const HERE = new URL("../home/", import.meta.url), VERSION = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version;
 const PAGES = { "/": ["index.html", "text/html; charset=utf-8"], "/app.js": ["app.js", "text/javascript; charset=utf-8"], "/brain.js": ["brain.js", "text/javascript; charset=utf-8"], "/docs.js": ["docs.js", "text/javascript; charset=utf-8"], "/style.css": ["style.css", "text/css; charset=utf-8"], "/icon.svg": ["icon.svg", "image/svg+xml"] };
 /** What the owner can put on their site and take off again. */
@@ -40,7 +40,7 @@ async function body(q, most) {
 const c0 = (choices) => choices.d.pass ??= randomBytes(32).toString("base64url");
 const wideHost = (h) => h === "0.0.0.0" || h === "localhost" ? "127.0.0.1" : h.includes(":") ? `[${h}]` : h;
 /** Starts it, and gives the address with the sign-in at its end. `port` 0 takes any free one. */
-export async function openHome({ file, port = 7722, host = "127.0.0.1", choices = new Choices(), now = () => Date.now() } = {}) {
+export async function openHome({ file, port = 7722, host = "127.0.0.1", choices = new Choices(), now = () => Date.now(), inbox, every } = {}) {
   const path = resolve(file ?? choices.d.file ?? join(folder(), "my.brain")), copies = `${path}.copies`, c = choices.d, pass = c0(choices), started = now();
   mkdirSync(dirname(path), { recursive: true, mode: 0o700 });
   if (!existsSync(path)) store(path, newBrain());
@@ -58,7 +58,9 @@ export async function openHome({ file, port = 7722, host = "127.0.0.1", choices 
   const before = () => { const last = names()[0]; if (!last || last.slice(0, 10) !== new Date(now()).toISOString().slice(0, 10)) copy(); };
   const lock = () => { forgetKey(path); mcp.forget(); sense.forget(); gone = []; };
   const awake = () => { if (c.autolock && lockedFile(path) && isOpen(path) && now() - used > c.autolock * 60000) lock(); };
-  const timer = setInterval(awake, 15000); timer.unref();
+  const timer = setInterval(awake, 15000); timer.unref(); const news = [];
+  const eye = inbox ? watch(inbox, { seen: join(dirname(choices.at), "watched.json"), every, give: (name, data) => { const r = intoBrain(path, { take: (_p, n, d) => { before(); return take(path, n, d, { now: new Date(now()) }); }, isOpen })(name, data); void sense.work(); return r; }, say: (t) => { if (news[0]?.text !== t) { news.unshift({ text: t, at: new Date(now()).toISOString() }); news.length = Math.min(news.length, 30); } } }) : null;
+  const takeIn = (name, data, about) => { before(); const n = take(path, name, data, { about, now: new Date(now()) }); if (!n) throw new No(415, "There is nothing in this file that we know how to read."); return n; };
   const change = (fn) => alone(path, () => { before(); const b = readBrain(path), r = fn(b); const bad = problems(b); if (bad.length) throw new No(400, bad[0]); store(path, b); return r; });
   const find = (b, id) => { const i = b.memories.findIndex((m) => idOf(m) === id); if (i < 0) throw new No(404, "This memory is no longer there."); return i; };
   const shown = (m, b) => { const o = typeof m === "string" ? { content: m } : m; return { id: idOf(m), content: o.content, kind: o.kind, aspect: o.aspect, topic: LABEL[topicOf(m)], tags: Array.isArray(o.tags) ? o.tags.slice(0, 12) : undefined, date: o.date, outdated: o.status === "outdated" || Date.parse(o.valid_to) < Date.now() || undefined, private: ["confidential", "restricted"].includes(o.sensitivity) || undefined, by: (b.agents ?? []).find((a) => a.id === o.by)?.name, language: o.code?.language }; };
@@ -66,7 +68,7 @@ export async function openHome({ file, port = 7722, host = "127.0.0.1", choices 
   const wordsOf = (o, k, most) => { const v = o?.[k]; if (!text(v)) throw new No(400, "Write something first."); if (v.length > most) throw new No(400, `This can have up to ${most.toLocaleString("en")} characters.`); return v.trim(); };
 
   const state = () => {
-    const locked = lockedFile(path), open = isOpen(path), base = { version: VERSION, file: path, size: statSync(path).size, locked, open, parts: c.parts, all: PARTS, name: c.name, theme: c.theme, autolock: c.autolock, keep: c.keep, site: c.site, port: address.port, mcp: c.parts.includes("mcp"), started: new Date(started).toISOString(), copies: names().length, last_copy: names()[0]?.slice(0, 10), agents: c.agents.map(({ hash: _, ...a }) => a), meaning: sense.state() || null, node: process.execPath, program: process.argv[1] };
+    const locked = lockedFile(path), open = isOpen(path), base = { version: VERSION, file: path, size: statSync(path).size, locked, open, parts: c.parts, all: PARTS, name: c.name, theme: c.theme, autolock: c.autolock, keep: c.keep, site: c.site, port: address.port, inbox: inbox && resolve(inbox), news: open ? news : [], mcp: c.parts.includes("mcp"), started: new Date(started).toISOString(), copies: names().length, last_copy: names()[0]?.slice(0, 10), agents: c.agents.map(({ hash: _, ...a }) => a), meaning: sense.state() || null, node: process.execPath, program: process.argv[1] };
     if (!open) return base; const b = mcp.now(), sides = {}; for (const m of b.memories) if (m?.aspect) sides[m.aspect] = (sides[m.aspect] ?? 0) + 1;
     return { ...base, memories: b.memories.length, chats: b.conversations?.length ?? 0, files: b.files?.length ?? 0, sides, topics: topicsOf(b), aspects: ASPECTS, newest: b.memories.slice(-5).reverse().map((m) => shown(m, b)) };
   };
@@ -118,12 +120,13 @@ export async function openHome({ file, port = 7722, host = "127.0.0.1", choices 
     /** Puts a copy back. What is there now is copied first, so that this can be undone too. */
     "PUT /api/copies": ({ o }) => { if (!names().includes(o.name)) throw new No(404, "This copy is no longer there."); const data = readFileSync(join(copies, o.name)); if (!isOpen(path)) throw new No(423, "Unlock it first."); if (lockedFile(path) && !isLocked(data) && !o.sure) throw new No(409, "This copy has no password. Putting it back takes the encryption off."); alone(path, () => { copy(); replace(path, data); }); if (isLocked(data)) { try { mcp.forget(); mcp.now(); } catch { lock(); } } else { forgetKey(path); mcp.forget(); } return state(); },
     "GET /api/export": ({ u }) => { if (u.searchParams.get("as") === "locked") return { raw: readFileSync(path), name: basename(path) }; return { raw: pack(mcp.now()), name: basename(path) }; },
-    /** Takes in another .brain file. What is there already stays as it is, and nothing comes in twice. */
+    /** A web page or a public project on GitHub, fetched now because the owner asked for it. */
+    "POST /api/link": async ({ o }) => { const f = await fetched(wordsOf(o, "url", 2000)); mcp.now(); return takeIn(f.name, f.data, f.about); },
+    /** Takes in a file of any kind. What is there already stays as it is, and nothing comes in twice. */
     "POST /api/import": async ({ q, u }) => {
       let data = await body(q, 512 << 20); mcp.now();
       if (isLocked(data)) { const pw = q.headers["x-password"]; if (!pw) throw new No(423, "This file has a password."); try { data = unseal(data, keyFor(data, decodeURIComponent(pw))); } catch { throw new No(403, "The password is wrong."); } }
-      const name = basename(String(u.searchParams.get("name") ?? "")), own = /\.brain$/i.test(name) || (isZip(data) ? unzip(data).has("brain.json") : /"format"\s*:\s*"recap\.brain\//.test(data.subarray(0, 4000).toString()));
-      const from = own ? parse(data, "This file") : fromExport(data, name); if (!from) throw new No(415, "There are no memories or chats in this file that we know how to read."); before(); return merge(path, from);
+      const name = basename(String(u.searchParams.get("name") ?? "")).slice(0, 200); return takeIn(name, data, String(u.searchParams.get("about") ?? "").slice(0, 2000));
     },
   };
   /** Every way in that takes the password goes through here, so that all of them share one limit. */
@@ -163,5 +166,5 @@ export async function openHome({ file, port = 7722, host = "127.0.0.1", choices 
   });
   await new Promise((ok, no) => { server.once("error", (e) => no(e.code === "EADDRINUSE" ? new Error(`Port ${port} is in use. Is the dashboard open already? Or choose another one with --port 7733.`) : e)); server.listen(port, listen, ok); });
   const address = server.address(); void sense.work();
-  return { url: `http://${wideHost(listen)}:${address.port}/#${pass}`, first: `http://${wideHost(listen)}:${address.port}/#once-${once}`, file: path, close: () => { clearInterval(timer); sense.stop(); lock(); server.closeAllConnections?.(); return new Promise((f) => server.close(f)); } };
+  return { url: `http://${wideHost(listen)}:${address.port}/#${pass}`, first: `http://${wideHost(listen)}:${address.port}/#once-${once}`, file: path, close: () => { clearInterval(timer); eye?.stop(); sense.stop(); lock(); server.closeAllConnections?.(); return new Promise((f) => server.close(f)); } };
 }
