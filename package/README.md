@@ -217,6 +217,18 @@ npx recap-memory init
 
 This adds a short note to `AGENTS.md`, and to `CLAUDE.md` if you have one: look into the shared memory before a task, and write down decisions, fixes and what is next. So one agent can go on where another stopped.
 
+### Claude Code knows before it answers
+
+Normally an agent decides itself when to look something up, and sometimes it does not. From version 0.9 you can switch on that Claude Code gets the five memories that fit best with every question:
+
+```sh
+npx recap-memory auto on my.brain     # from your file, without internet
+npx recap-memory auto on              # from your online memory
+npx recap-memory auto off
+```
+
+With the online memory, the first 500 letters of each question go to recapmemory.com to look up what fits. Pasted text and code blocks are left out. It asks you before it switches that on. If a file or the internet cannot be reached, Claude Code simply goes on without it.
+
 ## From the terminal
 
 ```sh
@@ -287,7 +299,7 @@ const { content } = await memory.useService(tools[0].tool, { query: "login bug" 
 - **After `connect`, the memory is online**, not on your computer: encrypted at recapmemory.com, with the key held by the service, so it is not end-to-end encrypted. What an agent looks up goes to the company behind its model, or stays with you if the model runs at home.
 - **Your sign-in** is in `~/.recap-memory`, in a file only your user can read. It is not written into the settings of any agent. End the access at any time under [Apps](https://recapmemory.com/connections).
 - **No agent can change or delete a memory.** It can add, and propose changes that you approve.
-- **What it changes on your computer:** one entry called `recapmemory` in the settings of each agent, with a copy of the file from before beside it. `npx recap-memory disconnect` takes it out again.
+- **What it changes on your computer:** one entry called `recapmemory` in the settings of each agent, with a copy of the file from before beside it. With `auto on`, one hook in the settings of Claude Code as well. `npx recap-memory disconnect` takes both out again.
 - **Limits:** 1 GB is free. Agents that share a sign-in share its limit of 60 requests a minute and 2,000 a day, which you can change.
 
 MIT licence. Recap Memory is independent and not connected to the makers of the agents named here.

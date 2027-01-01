@@ -41,18 +41,18 @@ export function settle() {
   rmSync(to, { recursive: true, force: true }); renameSync(next, to);
   return to;
 }
-const start = (profile) => [node(), join(folder(), "app", "bin", "recap-memory.js"), "mcp", ...(profile === "default" ? [] : ["--as", profile])];
+export const start = (profile) => [node(), join(folder(), "app", "bin", "recap-memory.js"), "mcp", ...(profile === "default" ? [] : ["--as", profile])];
 
 const use = (a, args) => { const p = find(a.cli); return spawnSync(win && p.endsWith(".cmd") ? `"${p}"` : p, win && p.endsWith(".cmd") ? args.map((x) => `"${x}"`) : args, { encoding: "utf8", shell: win && p.endsWith(".cmd"), timeout: 60000, stdio: ["ignore", "pipe", "pipe"] }); };
 const path = (a) => join(a.dir(), a.file);
-function load(a) {
+export function load(a) {
   let text = ""; try { text = readFileSync(path(a), "utf8").replace(/^\uFEFF/, ""); } catch (e) { if (e.code !== "ENOENT") throw e; }
   let all; try { all = text.trim() ? JSON.parse(text) : {}; } catch { all = null; }
   const list = all && typeof all === "object" && !Array.isArray(all) ? all[a.list] ?? {} : null;
   if (!list || typeof list !== "object" || Array.isArray(list)) throw new Error(`${path(a)} has comments or a layout this program does not know, so it was left alone.`);
   return { all, list };
 }
-function store(a, all) {
+export function store(a, all) {
   let p = path(a), mode = 0o600; try { p = realpathSync(p); mode = statSync(p).mode & 0o777; if (!existsSync(`${p}.before-recapmemory`)) copyFileSync(p, `${p}.before-recapmemory`); } catch (e) { if (e.code !== "ENOENT") throw e; }
   const next = `${p}.${process.pid}.new`;
   try { writeFileSync(next, JSON.stringify(all, null, 2) + "\n", { mode, flag: "wx" }); renameSync(next, p); } finally { rmSync(next, { force: true }); }

@@ -10,6 +10,8 @@ const HELP = `Recap Memory: one memory for the AI agents on your computer.
   npx recap-memory init               In a project: tell its agents to use the memory
   npx recap-memory status             What is signed in and connected
 
+  npx recap-memory auto on [FILE]    Claude Code gets what fits with every question, without having to ask. auto off
+
   npx recap-memory ask "how do we deploy?"
   npx recap-memory remember "We never deploy on Fridays"
 
@@ -83,6 +85,24 @@ async function main() {
     for (const stop of ["SIGINT", "SIGTERM"]) process.once(stop, () => { job.stop(); setTimeout(() => process.exit(0), 200); }); return;
   }
 
+  if (what === "recall") {          // Claude Code runs this, see lib/auto.js
+    let input = ""; for await (const c of process.stdin) input += c; const { recall } = await import("../lib/auto.js");
+    const said = await recall(input, rest[0] ? async (q) => { const { readBrain, searchBrain } = await import("../lib/brain.js"); return searchBrain(readBrain(rest[0]), q, { limit: 5, chats: false }); }
+      : async (q) => { const { RecapMemory } = await import("../lib/client.js"); return (await new RecapMemory({ profile, timeout: 5000 }).search(q, { limit: 5 })).memories.map((m) => ({ text: m.content, date: m.date })); }); if (said) console.log(said); return;
+  }
+  if (what === "auto") {
+    if (!["on", "off"].includes(rest[0])) throw new Wrong("Write: auto on, auto on FILE, or auto off."); const { auto } = await import("../lib/auto.js"), file = rest[1];
+    if (rest[0] === "off") return err(auto(false) ? "Off. Claude Code only looks when it decides to." : "It was not on.");
+    if (file) { const { lockedFile, readBrain } = await import("../lib/brain.js"); if (lockedFile(file)) throw new Wrong("This file has a password, so it cannot be read by itself. Take the password off first, or use the online memory."); readBrain(file); }
+    else if (!savedKey(profile)) throw new Wrong("Sign in first: npx recap-memory connect claude-code. Or name a file to stay offline: auto on FILE.");
+    else if (!v.yes) {
+      const said = "The first 500 letters of everything you ask Claude Code then go to recapmemory.com, to look up what fits. Pasted text and code blocks are left out. They are not saved as memories.";
+      if (!process.stdin.isTTY) throw new Wrong(`${said} Add --yes if that is fine.`);
+      const rl = createInterface({ input: process.stdin, output: process.stderr }), a = await rl.question(`${said}\nTurn it on? [y/N] `); rl.close(); if (!/^y(es)?$/i.test(a.trim())) return err("Nothing was changed.");
+    }
+    auto(true, { file, profile }); return err(`On${file ? ", from your file and without internet" : ""}. Start Claude Code again, and it knows what fits before it answers.`);
+  }
+
   const { RecapMemory, SITE, safeSite } = await import("../lib/client.js"), memory = () => new RecapMemory({ profile: v.as });
   const signIn = async () => {
     const site = safeSite(process.env.RECAP_SITE || SITE); let key;
@@ -121,7 +141,7 @@ async function main() {
     err("\nRestart the agents that are open. Then tell one “Remember that we never deploy on Fridays”, and ask another when you can deploy.");
     if (bad) process.exitCode = 1; return;
   }
-  if (what === "disconnect") { for (const id of rest.length ? rest : Object.keys(AGENTS).filter(found)) try { err(`${AGENTS[id].label}: ${disconnect(id) ? "disconnected" : "was not connected"}`); } catch (e) { process.exitCode = 1; err(`${AGENTS[id].label}: ${e.message}`); } return; }
+  if (what === "disconnect") { if (!rest.length || rest.includes("claude-code")) try { (await import("../lib/auto.js")).auto(false); } catch { /* said below */ } for (const id of rest.length ? rest : Object.keys(AGENTS).filter(found)) try { err(`${AGENTS[id].label}: ${disconnect(id) ? "disconnected" : "was not connected"}`); } catch (e) { process.exitCode = 1; err(`${AGENTS[id].label}: ${e.message}`); } return; }
   throw new Wrong(`There is no command called ${clean(what)}.`);
 }
 

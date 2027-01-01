@@ -1,6 +1,6 @@
 {
   "name": "recap-memory",
-  "version": "0.8.0",
+  "version": "0.9.0",
   "description": "A memory for your AI: offline in one encrypted .brain file with your own dashboard and MCP server, or online for Claude Code, Codex, Cursor, VS Code, Gemini CLI and Ollama.",
   "keywords": ["ai", "memory", "mcp", "agents", "agent-memory", "ollama", "claude-code", "codex", "cursor", "local-llm", "offline", "brain-file", "homelab", "self-hosted", "mcp-server", "lm-studio", "local-first", "dashboard", "encryption"],
   "homepage": "https://recapmemory.com",
