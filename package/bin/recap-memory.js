@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { createInterface } from "node:readline/promises";
 import { parseArgs } from "node:util";
 
@@ -10,7 +10,8 @@ const HELP = `Recap Memory: one memory for the AI agents on your computer.
   npx recap-memory init               In a project: tell its agents to use the memory
   npx recap-memory status             What is signed in and connected
 
-  npx recap-memory auto on [FILE]    Claude Code gets what fits with every question, without having to ask. auto off
+  npx recap-memory auto on [FILE]    Claude Code and Codex: every chat is saved and what fits is looked up, by itself.
+                                     --past: the chats already on this computer too. auto: how it is going. auto off
 
   npx recap-memory ask "how do we deploy?"
   npx recap-memory remember "We never deploy on Fridays"
@@ -54,7 +55,7 @@ const err = (t) => console.error(t), clean = (t) => String(t ?? "").replace(/[\u
 class Wrong extends Error {}
 
 async function main() {
-  let o; try { o = parseArgs({ allowPositionals: true, options: { as: { type: "string" }, key: { type: "boolean" }, yes: { type: "boolean", short: "y" }, "read-only": { type: "boolean" }, aspect: { type: "string" }, port: { type: "string" }, host: { type: "string" }, watch: { type: "string" }, once: { type: "boolean" }, quiet: { type: "boolean" }, pull: { type: "boolean" }, push: { type: "boolean" }, topic: { type: "string" }, help: { type: "boolean", short: "h" }, version: { type: "boolean", short: "v" } } }); } catch (e) { throw new Wrong(e.message); }
+  let o; try { o = parseArgs({ allowPositionals: true, options: { as: { type: "string" }, key: { type: "boolean" }, yes: { type: "boolean", short: "y" }, "read-only": { type: "boolean" }, past: { type: "boolean" }, aspect: { type: "string" }, port: { type: "string" }, host: { type: "string" }, watch: { type: "string" }, once: { type: "boolean" }, quiet: { type: "boolean" }, pull: { type: "boolean" }, push: { type: "boolean" }, topic: { type: "string" }, help: { type: "boolean", short: "h" }, version: { type: "boolean", short: "v" } } }); } catch (e) { throw new Wrong(e.message); }
   const { values: v, positionals: [what = "help", ...rest] } = o;
   if (v.version) return console.log(JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version);
   if (v.help || what === "help") return console.log(HELP);
@@ -85,22 +86,28 @@ async function main() {
     for (const stop of ["SIGINT", "SIGTERM"]) process.once(stop, () => { job.stop(); setTimeout(() => process.exit(0), 200); }); return;
   }
 
-  if (what === "recall") {          // Claude Code runs this, see lib/auto.js
-    let input = ""; for await (const c of process.stdin) input += c; const { recall } = await import("../lib/auto.js");
-    const said = await recall(input, rest[0] ? async (q) => { const { readBrain, searchBrain } = await import("../lib/brain.js"); return searchBrain(readBrain(rest[0]), q, { limit: 5, chats: false }); }
-      : async (q) => { const { RecapMemory } = await import("../lib/client.js"); return (await new RecapMemory({ profile, timeout: 5000 }).search(q, { limit: 5 })).memories.map((m) => ({ text: m.content, date: m.date })); }); if (said) console.log(said); return;
-  }
-  if (what === "auto") {
-    if (!["on", "off"].includes(rest[0])) throw new Wrong("Write: auto on, auto on FILE, or auto off."); const { auto } = await import("../lib/auto.js"), file = rest[1];
-    if (rest[0] === "off") return err(auto(false) ? "Off. Claude Code only looks when it decides to." : "It was not on.");
-    if (file) { const { lockedFile, readBrain } = await import("../lib/brain.js"); if (lockedFile(file)) throw new Wrong("This file has a password, so it cannot be read by itself. Take the password off first, or use the online memory."); readBrain(file); }
-    else if (!savedKey(profile)) throw new Wrong("Sign in first: npx recap-memory connect claude-code. Or name a file to stay offline: auto on FILE.");
+  if (what === "hook" || what === "recall") { let input = ""; for await (const c of process.stdin) input += c; const said = await (await import("../lib/auto.js")).hook(rest[0], input).catch(() => ""); if (said) console.log(said); return; }          // agents run this, see lib/auto.js
+  if (what === "keep") return void await (await import("../lib/auto.js")).later(rest);
+  const turnOn = async (file) => {
+    const { auto } = await import("../lib/auto.js"), { AGENTS: able, keep, past } = await import("../lib/chats.js");
+    if (file) { const { lockedFile, readBrain } = await import("../lib/brain.js"); if (lockedFile(file)) throw new Wrong("This file has a password, so nothing can be saved into it by itself. Take the password off first, or use the online memory."); if (existsSync(file)) readBrain(file); }
+    else if (!savedKey(profile)) throw new Wrong("Sign in first: npx recap-memory connect. Or name a file to stay offline: auto on FILE.");
     else if (!v.yes) {
-      const said = "The first 500 letters of everything you ask Claude Code then go to recapmemory.com, to look up what fits. Pasted text and code blocks are left out. They are not saved as memories.";
-      if (!process.stdin.isTTY) throw new Wrong(`${said} Add --yes if that is fine.`);
+      const said = `Then, without asking again:\n- Your chats with ${Object.values(able).map((a) => a.label).join(" and ")} are saved at recapmemory.com word for word${v.past ? ", also those already on this computer" : ", from now on"}. Output of tools, known kinds of keys, and anything between <private> and </private> are left out.\n- The first 500 letters of each question go there to look up what fits.`;
+      if (!process.stdin.isTTY) throw new Wrong(`${said}\nAdd --yes if that is fine.`);
       const rl = createInterface({ input: process.stdin, output: process.stderr }), a = await rl.question(`${said}\nTurn it on? [y/N] `); rl.close(); if (!/^y(es)?$/i.test(a.trim())) return err("Nothing was changed.");
     }
-    auto(true, { file, profile }); return err(`On${file ? ", from your file and without internet" : ""}. Start Claude Code again, and it knows what fits before it answers.`);
+    const names = auto(true, { file, profile, ...(v.past && { since: "" }) }); err(`On for ${names.join(" and ")}${file ? ", into your file and without internet" : ""}. Start them again. From then on every chat is saved by itself after each reply.`);
+    if (names.includes("Codex")) err("Codex asks you once to trust it: type /hooks there and allow the four entries of recap-memory.");
+    if (v.past) { err(`Taking in ${past()} chats from this computer...`); const n = await keep(null, { all: true }); const { problem } = await import("../lib/chats.js"), p = problem(); err(p ? `${n} messages saved, then it stopped: ${p.text} It goes on by itself when you next start an agent.` : `${n} messages saved.`); }
+  };
+  if (what === "auto") {
+    const { auto, isOn } = await import("../lib/auto.js"), { going, lastSaved, problem } = await import("../lib/chats.js");
+    if (rest[0] === "on") return turnOn(rest[1]);
+    if (rest[0] === "off") { const off = auto(false); return err(off.length ? `Off for ${off.join(" and ")}. What was saved stays.` : "It was not on."); }
+    if (rest.length) throw new Wrong("Write: auto on, auto on FILE, auto off, or only auto to see how it is going.");
+    const on = isOn(), p = problem(), last = lastSaved(); if (!on?.length) return console.log("Off. Turn it on with: npx recap-memory auto on");
+    return console.log(`On for ${on.join(" and ")}, into ${going().file ?? "your online memory"}.\n${last ? `Last saved: ${new Date(last).toLocaleString()}` : "Nothing saved yet."}${p ? `\nProblem: ${clean(p.text)} It tries again by itself.` : ""}`);
   }
 
   const { RecapMemory, SITE, safeSite } = await import("../lib/client.js"), memory = () => new RecapMemory({ profile: v.as });
@@ -139,9 +146,10 @@ async function main() {
     settle(); let bad = 0;
     for (const id of ids) try { connect(id, profile); err(`${AGENTS[id].label}: connected`); } catch (e) { bad++; err(`${AGENTS[id].label}: ${e.message}\nAdd this by hand:\n${byHand(id, profile)}`); }
     err("\nRestart the agents that are open. Then tell one “Remember that we never deploy on Fridays”, and ask another when you can deploy.");
-    if (bad) process.exitCode = 1; return;
+    if (bad) process.exitCode = 1;
+    if (ids.some((id) => ["claude-code", "codex"].includes(id)) && !(await import("../lib/auto.js")).isOn()?.length) { if (process.stdin.isTTY && !v.yes) { err("\nOne more thing: your chats can be saved by themselves, without the AI having to think of it."); await turnOn(); } else err("To save every chat by itself: npx recap-memory auto on"); } return;
   }
-  if (what === "disconnect") { if (!rest.length || rest.includes("claude-code")) try { (await import("../lib/auto.js")).auto(false); } catch { /* said below */ } for (const id of rest.length ? rest : Object.keys(AGENTS).filter(found)) try { err(`${AGENTS[id].label}: ${disconnect(id) ? "disconnected" : "was not connected"}`); } catch (e) { process.exitCode = 1; err(`${AGENTS[id].label}: ${e.message}`); } return; }
+  if (what === "disconnect") { if (!rest.length || rest.includes("claude-code") || rest.includes("codex")) try { (await import("../lib/auto.js")).auto(false); } catch { /* said below */ } for (const id of rest.length ? rest : Object.keys(AGENTS).filter(found)) try { err(`${AGENTS[id].label}: ${disconnect(id) ? "disconnected" : "was not connected"}`); } catch (e) { process.exitCode = 1; err(`${AGENTS[id].label}: ${e.message}`); } return; }
   throw new Wrong(`There is no command called ${clean(what)}.`);
 }
 
@@ -184,7 +192,7 @@ async function brain([how, file, ...more], v) {
     const agree = async (n) => { err(`From ${me.site} into ${file}: ${n.bring}. Not online any more, to be marked as outdated here: ${n.retire}.\nFrom ${file} to ${me.site}: ${n.send}. Changes to propose there: ${n.propose}.${n.kept ? ` Marked as private, stays here: ${n.kept}.` : ""}`); if (v.yes) return true; if (!process.stdin.isTTY) throw new Wrong("Add --yes to do it."); const rl = createInterface({ input: process.stdin, output: process.stderr }), a = await rl.question("Go on? [y/N] "); rl.close(); return /^y/i.test(a.trim()); };
     const n = await sync(file, me, { way: v.pull ? "pull" : v.push ? "push" : "both", topic: v.topic, agree }); return err(!n ? "Nothing was changed." : !(n.bring + n.retire + n.send + n.propose) ? "Both are the same already." : `Done.${n.propose ? " You decide about the proposed changes online, under Review." : ""}${n.failed ? ` ${n.failed} were refused online.` : ""}`);
   }
-  const { existsSync } = await import("node:fs");
+  
   if (how === "convert") { if (existsSync(more[0]) && !v.yes) throw new Wrong(`${more[0]} exists. Choose another name, or add --yes to replace it.`); const b = readBrain(file); b.format = FORMAT; store(more[0], b); return err(`Wrote ${more[0]}.`); }
   if (existsSync(file) && !v.yes) throw new Wrong(`${file} exists. Choose another name, or add --yes to replace it.`);
   const { RecapMemory } = await import("../lib/client.js"); err(`Saved ${await saveOnline(file, new RecapMemory({ profile: v.as }))} memories in ${file}. The file is not encrypted, so keep it private. For your chats as well, open recapmemory.com/export.`);

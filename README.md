@@ -128,7 +128,7 @@ See what is in them: [Claude](plugins/claude), [Codex and ChatGPT](plugins/chatg
 npx recap-memory connect
 ```
 
-It finds Claude Code, Codex, Cursor, VS Code, Gemini CLI, OpenCode, Windsurf and LM Studio on your computer, signs in once and connects them. Run `npx recap-memory init` in a project, and its agents look into the shared memory before they start and write down what they decide. With `npx recap-memory auto on`, Claude Code gets what fits with every question by itself. For your own agents, with Ollama or anything else, there is a small JavaScript library in the same [package](package).
+It finds Claude Code, Codex, Cursor, VS Code, Gemini CLI, OpenCode, Windsurf and LM Studio on your computer, signs in once and connects them. With `npx recap-memory auto on`, every chat in Claude Code and Codex is saved by itself. Run `npx recap-memory init` in a project, and its agents look into the shared memory before they start and write down what they decide. With `npx recap-memory auto on`, Claude Code gets what fits with every question by itself. For your own agents, with Ollama or anything else, there is a small JavaScript library in the same [package](package).
 
 ## Connect Notion, Linear and more, once
 

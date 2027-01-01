@@ -217,17 +217,32 @@ npx recap-memory init
 
 This adds a short note to `AGENTS.md`, and to `CLAUDE.md` if you have one: look into the shared memory before a task, and write down decisions, fixes and what is next. So one agent can go on where another stopped.
 
-### Claude Code knows before it answers
+### Every chat is saved by itself
 
-Normally an agent decides itself when to look something up, and sometimes it does not. From version 0.9 you can switch on that Claude Code gets the five memories that fit best with every question:
+Normally an AI decides itself when to save something or look it up, and sometimes it does not. From version 0.10 that no longer depends on it. Claude Code and Codex run Recap Memory themselves:
 
 ```sh
-npx recap-memory auto on my.brain     # from your file, without internet
-npx recap-memory auto on              # from your online memory
+npx recap-memory auto on my.brain     # into your file, without internet
+npx recap-memory auto on              # into your online memory
+npx recap-memory auto on --past       # the chats already on this computer too
+npx recap-memory auto                 # is it on, and when was the last save
 npx recap-memory auto off
 ```
 
-With the online memory, the first 500 letters of each question go to recapmemory.com to look up what fits. Pasted text and code blocks are left out. It asks you before it switches that on. If a file or the internet cannot be reached, Claude Code simply goes on without it.
+| When | What happens |
+|---|---|
+| A chat begins | The AI reads how the last chat in this folder ended |
+| You ask something | The AI gets what fits from your memory |
+| It has answered | The chat is saved word for word, in the background |
+| The save failed, or you stopped in the middle | It is caught up when the next chat begins, and you are told |
+
+- Saved: what you wrote and what the AI answered, also what you typed while it was still working.
+- Left out: the output of tools, known kinds of keys and passwords, and everything between `<private>` and `</private>`.
+- Without `--past`, nothing from before you turned it on is saved.
+- Codex asks you once to trust it: type `/hooks` and allow the four entries of recap-memory.
+- For one session without it, start the agent with `RECAP_AUTO=off`.
+- With the online memory, the first 500 letters of each question go to recapmemory.com to look up what fits. Pasted text and code blocks are left out there. It asks you before it switches on.
+- Other agents, and ChatGPT or Claude in the browser, cannot do this yet. There, the AI saves when you ask, or you import an export.
 
 ## From the terminal
 
@@ -299,7 +314,7 @@ const { content } = await memory.useService(tools[0].tool, { query: "login bug" 
 - **After `connect`, the memory is online**, not on your computer: encrypted at recapmemory.com, with the key held by the service, so it is not end-to-end encrypted. What an agent looks up goes to the company behind its model, or stays with you if the model runs at home.
 - **Your sign-in** is in `~/.recap-memory`, in a file only your user can read. It is not written into the settings of any agent. End the access at any time under [Apps](https://recapmemory.com/connections).
 - **No agent can change or delete a memory.** It can add, and propose changes that you approve.
-- **What it changes on your computer:** one entry called `recapmemory` in the settings of each agent, with a copy of the file from before beside it. With `auto on`, one hook in the settings of Claude Code as well. `npx recap-memory disconnect` takes both out again.
+- **What it changes on your computer:** one entry called `recapmemory` in the settings of each agent, with a copy of the file from before beside it. With `auto on`, four hooks in the settings of Claude Code and Codex as well. `npx recap-memory disconnect` takes both out again.
 - **Limits:** 1 GB is free. Agents that share a sign-in share its limit of 60 requests a minute and 2,000 a day, which you can change.
 
 MIT licence. Recap Memory is independent and not connected to the makers of the agents named here.

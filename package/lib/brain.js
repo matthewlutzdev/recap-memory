@@ -262,11 +262,13 @@ export function unpack(path, folder) {
   }
   return done;
 }
-/** Keeps a whole chat, with who said what, when, and with which model. */
-export const addChat = (path, { title, messages, model }, by, now = new Date()) => alone(path, () => {
+/** Keeps a whole chat, with who said what, when, and with which model. With the `id` of one that is there, it goes on in that one. */
+export const addChat = (path, { id: chat, title, messages, model }, by, now = new Date()) => alone(path, () => {
   const b = open(path, now), said = (Array.isArray(messages) ? messages : []).filter((m) => ["user", "assistant", "system", "tool"].includes(m?.role) && text(m.text)); if (!said.length) throw new Error("messages is missing. Each one needs role and text.");
   const id = agent(b, by && { ...by, type: "assistant" }), at = now.toISOString();
-  (b.conversations ??= []).push(some({ id: createHash("sha256").update(at + JSON.stringify(said)).digest("hex").slice(0, 16), title: String(title || said[0].text).slice(0, 80), date: at, source: by?.name, model, messages: said.map((m) => some({ role: m.role, text: m.text, at: text(m.at) && !Number.isNaN(Date.parse(m.at)) ? m.at : undefined, by: m.role === "assistant" ? id : undefined })) }));
+  const more = said.map((m) => some({ role: m.role, text: m.text, at: text(m.at) && !Number.isNaN(Date.parse(m.at)) ? m.at : undefined, by: m.role === "assistant" ? id : undefined })), old = chat && (b.conversations ??= []).find((c) => c.id === chat);
+  if (old) { (old.messages ??= []).push(...more); if (title) old.title = String(title).slice(0, 80); }
+  else (b.conversations ??= []).push(some({ id: chat || createHash("sha256").update(at + JSON.stringify(said)).digest("hex").slice(0, 16), title: String(title || said[0].text).slice(0, 80), date: at, source: by?.name, model, messages: more }));
   store(path, b); return said.length;
 });
 
@@ -316,7 +318,7 @@ export function answers(path) {
     if (existsSync(path)) now();
     if (name === "search_memory") { if (!text(a?.query)) throw new Error("query is missing."); const b = existsSync(path) ? now() : newBrain(), limit = most(a); return { note: NOTE, memories: searchBrain(b, a.query, { limit, chats: false, outdated: true, near }), chats: searchBrain(b, a.query, { limit: Math.ceil(limit / 2), chats: "only", near }) }; }
     if (name === "list_recent") return { note: NOTE, ...recent(existsSync(path) ? now() : newBrain(), most(a)) };
-    if (name === "save_chat") return { saved: addChat(path, { ...a, model: text(a?.model) ? a.model.slice(0, 120) : undefined }, app) };
+    if (name === "save_chat") return { saved: addChat(path, { ...a, id: undefined, model: text(a?.model) ? a.model.slice(0, 120) : undefined }, app) };
     if (!text(a?.content) || a.content.length > 8000) throw new Error("content is missing or too long.");
     if (name === "replace_memory") return { saved: true, id: replaceMemory(path, String(a.id ?? ""), a.content, new Date(), { by: app, model: text(a.model) ? a.model.slice(0, 120) : undefined }) }; return { saved: addTo(path, a.content, new Date(), { by: app, kind: KINDS.includes(a.kind) ? a.kind : undefined, aspect: ASPECTS.includes(a.aspect) ? a.aspect : undefined, model: text(a.model) ? a.model.slice(0, 120) : undefined }) };
   };
