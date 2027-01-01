@@ -83,3 +83,4 @@ dialog { width: min(512px, calc(100vw - 32px)); max-height: 84svh; margin: auto;
 }
 @media (prefers-reduced-transparency: reduce) { .glass, .over, .bar, .top { backdrop-filter: none; background: var(--panel); } }
 @media (prefers-reduced-motion: no-preference) { .page > * { animation: rise .4s cubic-bezier(.2, .7, .2, 1) backwards; } @keyframes rise { from { opacity: 0; transform: translateY(8px); } } }
+.month { padding: 24px 16px 8px; font-size: 14px; line-height: 20px; font-weight: 600; color: var(--soft); } .two + .two { margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--line); } .two .small { margin-right: auto; }

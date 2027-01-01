@@ -122,7 +122,7 @@ You choose what is on it. Add or remove a part at any time, and nothing is delet
 |---|---|
 | **Home** | Your memory as a brain. It starts as one dot and grows with what you add. Every colour is a topic |
 | **Import** | Drop any file on the page: a brain, a ChatGPT or Claude export, pictures, documents or code |
-| **Memory** | Add, search, change, mark as outdated, delete and undo |
+| **Memory** | Add, search, change, mark as outdated, delete and undo. Find duplicates, and see everything by month (from version 0.7) |
 | **Chats** | Read and search the chats your agents saved |
 | **Vault** | Pictures, documents and code, up to 25 MB each |
 | **Encryption** | A password for the whole file, and locking by itself |

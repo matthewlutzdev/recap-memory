@@ -6,7 +6,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, test } from "node:test";
 import { fileURLToPath } from "node:url";
-import { addTo, forgetKey, lockedFile, lockFile, openLocked, readBrain, searchBrain, store } from "../lib/brain.js";
+import { addTo, alike, forgetKey, lockedFile, lockFile, openLocked, readBrain, searchBrain, store } from "../lib/brain.js";
 import { openHome } from "../lib/home.js";
 import { isLocked, keyFor, newKey, seal, unseal } from "../lib/vault.js";
 
@@ -60,6 +60,16 @@ test("memories: add, find, change, mark, delete and undo", async () => {
   m = (await ask("PATCH memories", { id: m.id, content: "The NAS is called Emma" })).d; assert.equal(readBrain(file).memories[1].history[0].content, "The NAS is called Otto"); m = (await ask("PATCH memories", { id: m.id, outdated: true })).d; assert.ok(m.outdated);
   assert.equal((await ask("DELETE memories", { id: m.id })).code, 200); assert.equal((await ask("DELETE memories", { id: m.id })).code, 404); assert.equal((await ask("GET memories")).d.total, 1); await ask("POST undo", {}); assert.equal((await ask("GET memories")).d.total, 2); assert.equal((await ask("POST undo", {})).code, 409);
   writeFileSync(file, JSON.stringify({ format: "recap.brain/2", memories: ["Written by hand"], x_mine: 7 })); const [own] = (await ask("GET memories")).d.items; await ask("PATCH memories", { id: own.id, content: "Changed here" }); assert.equal(readBrain(file).x_mine, 7);
+});
+
+test("duplicates: found, and the owner decides", async () => {
+  const said = ["The backup of the photos runs every night on the NAS", "Every night the backup of the photos runs on the NAS", "The backup of the photos never runs every night on the NAS", "Port 8080 belongs to the photo server at home", "Port 9090 belongs to the photo server at home", "Something else"];
+  // the quick way must find what comparing everything with everything finds
+  const bag = "red blue green nas photo backup night server port home garden gate".split(" "), many = Array.from({ length: 400 }, (_, i) => bag.filter((_, j) => (i * 7919 + j * j * 31 + i * j) % 5 < 3).join(" ")), like = (x, y) => { const a = new Set(x.split(" ")), b = new Set(y.split(" ")), n = [...a].filter((w) => b.has(w)).length; return n / (a.size + b.size - n); };
+  let n = 0; for (let i = 0; i < many.length; i++) for (let j = 0; j < i; j++) if (many[i] && many[j] && like(many[i], many[j]) >= .75) n++; assert.ok(n > 100); assert.equal(alike({ memories: many.filter(Boolean) }).length, n);
+  await start(); for (const content of said) await ask("POST memories", { content }); let { d } = await ask("GET alike"); assert.equal(d.total, 1); assert.deepEqual([d.items[0].a.content, d.items[0].b.content], said.slice(0, 2));
+  await ask("POST apart", { a: d.items[0].b.id, b: d.items[0].a.id }); assert.equal((await ask("GET alike")).d.total, 0); assert.equal((await ask("GET memories")).d.total, 6);
+  writeFileSync(file, JSON.stringify({ format: "recap.brain/2", memories: [{ content: "Old", date: "2024-02-01" }, { content: "New", date: "2026-02-01" }, "No date"] })); assert.deepEqual((await ask("GET memories?sort=date")).d.items.map((m) => m.content), ["New", "Old", "No date"]);
 });
 
 test("the vault: files go in and out unchanged, and leave the memories that name them", async () => {

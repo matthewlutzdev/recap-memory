@@ -16,7 +16,7 @@
 
 | | Right answers | |
 |---|--:|---|
-| [memhole](https://github.com/nanafy/memhole/blob/main/docs/BENCHMARKS.md) | 98.2% | Answered by Claude Sonnet 5.6, the best of its readings. 97.4% with Sonnet 5.5. |
+| [memhole](https://github.com/nanafy/memhole/blob/HEAD/docs/BENCHMARKS.md) | 98.2% | Answered by Claude Sonnet 5.6, the best of its readings. 97.4% with Sonnet 5.5. |
 | [Exabase M-1](https://aimemorybenchmark.com/benchmarks/longmemeval) | 96.4% | Answered by Gemini 3 Flash. |
 | [Maximem Synap](https://www.maximem.ai/blog/synap-number-one-longmemeval) | 95.6% | Answered by Gemini 3.8 Flash. |
 | [Agent Zero Memory](https://arxiv.org/abs/2608.29606) | 95.6% | Answered by GPT-5.5. |
@@ -40,7 +40,7 @@ These are the best scores each project publishes or is credited with, read on 30
 |---|--:|
 | **Recap Memory**, in a reply of 20 KiB | **893** |
 | Recap Memory, in 12 KiB | 890 |
-| [memhole](https://github.com/nanafy/memhole/blob/main/docs/BENCHMARKS.md), in about 13 KB | 892 |
+| [memhole](https://github.com/nanafy/memhole/blob/HEAD/docs/BENCHMARKS.md), in about 13 KB | 892 |
 
 We found no such number from Supermemory, Mem0, Zep or Letta.
 
@@ -86,6 +86,6 @@ memhole's columns are its published list for the same questions, all of which it
 | `instructions.txt` | What the answering model was told |
 | `count.py` | Counts everything again |
 
-How the offline package finds things, by words and by meaning, has [a small test of its own](home-search).
+How the offline package finds things, by words and by meaning, has [a small test of its own](home-search). Its speed, and how each version compares, is [here](speed).
 
 The quoted chats are from LongMemEval by Di Wu and others, under the MIT licence.

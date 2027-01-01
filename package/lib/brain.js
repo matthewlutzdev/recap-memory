@@ -100,14 +100,19 @@ const newId = () => randomBytes(8).toString("hex");
 const day = (d) => text(d) ? d.slice(0, 10) : "";
 const over = (m) => typeof m === "object" && (m.status === "outdated" || (text(m.valid_to) && Date.parse(m.valid_to) < Date.now()));
 
-const INDEX = new WeakMap();
-/** Every memory and message with its words counted. Done once for as long as the same file is in use. */
+const INDEX = new WeakMap(), BEFORE = new WeakMap();
+/** Every memory and message with its words counted. Done once for as long as the same file is in use.
+    After a change, texts that stayed the same keep their count from BEFORE. */
 function index(b) {
   if (INDEX.has(b)) return INDEX.get(b);
   const all = [...b.memories.map((m) => typeof m === "string" ? { it: { text: m }, m } : { it: { text: m.content, date: day(m.date) }, raw: m, m, also: [m.aspect, m.topic, ...(Array.isArray(m.tags) ? m.tags : []), m.place?.name, m.code?.path, m.code?.language].filter(Boolean).join(" ") }),
     ...(b.files ?? []).filter((f) => text(f.alt) || text(f.text)).map((f) => ({ it: { text: [f.alt, f.text].filter(text).join("\n"), date: day(f.date), file: f.name ?? f.id }, raw: { status: "" }, also: f.name ?? "" })),
     ...(b.conversations ?? []).flatMap((c) => (c.messages ?? []).filter((m) => typeof m.text === "string").map((m) => ({ it: { text: m.text, who: m.role, date: day(m.at) || day(c.date), chat: c.title ?? "", ...((m.model ?? c.model) && m.role === "assistant" && { model: m.model ?? c.model }) }, chat: true, also: c.title ?? "" })))];
-  for (const d of all) { const w = [...words(d.it.text), ...words(d.also ?? "")]; d.long = w.length; d.n = new Map(); for (const x of w) d.n.set(x, (d.n.get(x) ?? 0) + 1); }
+  const key = (d) => `${d.it.text}\0${d.also ?? ""}`, old = new Map(BEFORE.get(b)?.map((d) => [key(d), d])); BEFORE.delete(b);
+  for (const d of all) {
+    const o = old.size && old.get(key(d)); if (o) { d.n = o.n; d.long = o.long; continue; }
+    const w = [...words(d.it.text), ...words(d.also ?? "")]; d.long = w.length; d.n = new Map(); for (const x of w) d.n.set(x, (d.n.get(x) ?? 0) + 1);
+  }
   INDEX.set(b, all); return all;
 }
 
@@ -115,11 +120,12 @@ function index(b) {
 /** All texts that can be found. */
 export const textsOf = (b) => index(b).map((d) => d.it.text);
 export function searchBrain(b, question, { limit = 8, chats = true, outdated = false, near } = {}) {
-  const docs = index(b).filter((d) => d.chat ? chats : chats !== "only" && (outdated || !d.raw || !over(d.raw))), ask = [...new Set(words(question))], mean = docs.reduce((n, d) => n + d.long, 0) / (docs.length || 1) || 1;
-  const rare = ask.map((w) => { let n = 0; for (const d of docs) if (d.n.has(w)) n++; return [w, Math.log(1 + (docs.length - n + .5) / (n + .5))]; }), found = [];
-  for (const d of docs) {
-    let score = 0; for (const [w, r] of rare) { const n = d.n.get(w); if (n) score += r * n * 2.2 / (n + 1.2 * (.25 + .75 * d.long / mean)); }
-    if (score > 0) found.push({ d, score: score * (d.it.who === "assistant" ? .7 : 1) * (d.raw && over(d.raw) ? .6 : 1) });
+  const docs = index(b).filter((d) => d.chat ? chats : chats !== "only" && (outdated || !d.raw || !over(d.raw))), ask = [...new Set(words(question))], often = ask.map(() => 0), hits = [], found = []; let long = 0;
+  for (const d of docs) { long += d.long; let has = null; for (let i = 0; i < ask.length; i++) { const n = d.n.get(ask[i]); if (n) { often[i]++; (has ??= []).push(i, n); } } if (has) hits.push(d, has); }
+  const mean = long / (docs.length || 1) || 1, rare = often.map((n) => Math.log(1 + (docs.length - n + .5) / (n + .5)));
+  for (let k = 0; k < hits.length; k += 2) {
+    const d = hits[k], has = hits[k + 1]; let score = 0; for (let i = 0; i < has.length; i += 2) score += rare[has[i]] * has[i + 1] * 2.2 / (has[i + 1] + 1.2 * (.25 + .75 * d.long / mean));
+    found.push({ d, score: score * (d.it.who === "assistant" ? .7 : 1) * (d.raw && over(d.raw) ? .6 : 1) });
   }
   if (near) {          // words and meaning together, by rank, with the weights of the online engine (search.py)
     found.sort((x, y) => y.score - x.score); const all = new Map(found.slice(0, 200).map(({ d }, i) => [d, { d, kw: i }])), like = docs.map((d) => ({ d, s: near(d.it.text) })).filter((x) => x.s > 0).sort((x, y) => y.s - x.s).slice(0, 200);
@@ -127,6 +133,25 @@ export function searchBrain(b, question, { limit = 8, chats = true, outdated = f
     for (const { d, kw, s = 0, i } of all.values()) found.push({ d, score: (.5 * 30 * ((kw === undefined ? 0 : 1 / (60 + kw)) + (i === undefined ? 0 : 1 / (60 + i))) + .3 * s) * (d.it.who === "assistant" ? .9 : 1) * (d.raw && over(d.raw) ? .6 : 1) });
   }
   return found.sort((x, y) => y.score - x.score).slice(0, limit).map(({ d }) => ({ ...(d.m && { id: idOf(d.m) }), ...d.it, ...(d.raw?.by && { by: named(b, d.raw.by) }), ...(d.raw && over(d.raw) && { outdated: true }) }));
+}
+
+const NOT = /\b(?:no|not|never|none|without|cannot|stopped)\b|n['’]t\b/i;
+/** Pairs of memories that say nearly the same: three quarters of their words. Another number, or a "not" in one of them, makes it another fact.
+    Two such texts must share one of their rarest words, so only those are compared. */
+export function alike(b) {
+  const ids = new Map(), often = [], docs = index(b).filter((d) => d.m && !over(d.m)).map((d) => {
+    const w = [...new Set(words(d.it.text))]; return { m: d.m, fact: `${NOT.test(d.it.text)} ${w.filter((x) => /\p{N}/u.test(x)).sort().join(" ")}`, w: w.map((x) => { let n = ids.get(x); if (n === undefined) ids.set(x, n = ids.size); often[n] = (often[n] ?? 0) + 1; return n; }) };
+  }), by = new Map(), mine = new Int32Array(ids.size).fill(-1), out = [];
+  docs.forEach((d, i) => {
+    d.w.sort((x, y) => often[x] - often[y] || x - y); for (const w of d.w) mine[w] = i; const n = d.w.length, rare = d.w.slice(0, n - Math.ceil(.75 * n) + 1);
+    for (const w of rare) for (const o of by.get(w) ?? []) {
+      if (o.seen === i) continue; o.seen = i; const m = o.w.length; if (m < .75 * n || n < .75 * m || o.fact !== d.fact) continue;
+      const need = Math.ceil(.75 * (n + m) / 1.75 - 1e-9); let miss = m - need, both = 0; for (const x of o.w) if (mine[x] === i) both++; else if (--miss < 0) break;          // rarest first, so most stop at once
+      if (miss >= 0) out.push({ a: o.m, b: d.m, like: both / (n + m - both) });
+    }
+    for (const w of rare) { let l = by.get(w); if (!l) by.set(w, l = []); l.push(d); }
+  });
+  return out.sort((x, y) => y.like - x.like);
 }
 
 const named = (b, id) => { const a = (b.agents ?? []).find((x) => x?.id === id); return a?.name ?? id; };
@@ -174,7 +199,7 @@ export const replaceMemory = (path, id, content, now = new Date(), { by, model }
 /** Puts a complete file in the place of the old one. If anything fails, the old one stays and nothing is left behind. */
 export function replace(path, data) {
   const next = `${path}.${randomBytes(6).toString("hex")}.new`;
-  try { writeFileSync(next, data, { mode: 0o600, flag: "wx" }); renameSync(next, path); } catch (e) { rmSync(next, { force: true }); throw e; }
+  try { writeFileSync(next, data, { mode: 0o600, flag: "wx", flush: true }); renameSync(next, path); } catch (e) { rmSync(next, { force: true }); throw e; }
 }
 /** The bytes of a brain that anybody can read: plain JSON, or a ZIP if something lies beside it. */
 export function pack(b, more = new Map()) {
@@ -266,7 +291,7 @@ const TOOLS = [
 /** What an agent may ask, whichever way it comes in. Gives the answer to one message, or null if it needs none. */
 export function answers(path) {
   let kept = null;           // read again only when somebody changed the file
-  const now = () => { const { mtimeMs, size, ino } = statSync(path), mark = `${mtimeMs} ${size} ${ino}`; if (!isOpen(path)) { kept = null; throw new Locked("The memory is locked. Ask the user to unlock it."); } if (kept?.mark !== mark) kept = { mark, b: readBrain(path) }; return kept.b; };
+  const now = () => { const { mtimeMs, size, ino } = statSync(path), mark = `${mtimeMs} ${size} ${ino}`; if (!isOpen(path)) { kept = null; throw new Locked("The memory is locked. Ask the user to unlock it."); } if (kept?.mark !== mark) { const b = readBrain(path), was = kept && INDEX.get(kept.b); if (was) BEFORE.set(b, was); kept = { mark, b }; } return kept.b; };
   const use = (tools, app, name, a, near) => {
     if (!tools.some((t) => t.name === name)) throw new Error("There is no such tool.");
     if (existsSync(path)) now();

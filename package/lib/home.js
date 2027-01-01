@@ -3,7 +3,7 @@ import { chmodSync, copyFileSync, existsSync, mkdirSync, readdirSync, readFileSy
 import { createServer } from "node:http";
 import { homedir } from "node:os";
 import { basename, dirname, extname, join, resolve } from "node:path";
-import { addTo, alone, answers, ASPECTS, attachData, fileOf, forgetKey, idOf, isOpen, lockedFile, lockFile, merge, newBrain, openLocked, pack, parse, problems, readBrain, replace, searchBrain, store, unlockFile } from "./brain.js";
+import { addTo, alike, alone, answers, ASPECTS, attachData, fileOf, forgetKey, idOf, isOpen, lockedFile, lockFile, merge, newBrain, openLocked, pack, parse, problems, readBrain, replace, searchBrain, store, unlockFile } from "./brain.js";
 import { fromExport } from "./exports.js";
 import { atHome, meaning } from "./meaning.js";
 import { LABEL, topicOf, topicsOf } from "./topics.js";
@@ -62,6 +62,7 @@ export async function openHome({ file, port = 7722, host = "127.0.0.1", choices 
   const change = (fn) => alone(path, () => { before(); const b = readBrain(path), r = fn(b); const bad = problems(b); if (bad.length) throw new No(400, bad[0]); store(path, b); return r; });
   const find = (b, id) => { const i = b.memories.findIndex((m) => idOf(m) === id); if (i < 0) throw new No(404, "This memory is no longer there."); return i; };
   const shown = (m, b) => { const o = typeof m === "string" ? { content: m } : m; return { id: idOf(m), content: o.content, kind: o.kind, aspect: o.aspect, topic: LABEL[topicOf(m)], tags: Array.isArray(o.tags) ? o.tags.slice(0, 12) : undefined, date: o.date, outdated: o.status === "outdated" || Date.parse(o.valid_to) < Date.now() || undefined, private: ["confidential", "restricted"].includes(o.sensitivity) || undefined, by: (b.agents ?? []).find((a) => a.id === o.by)?.name, language: o.code?.language }; };
+  const pair = (a, b) => hex([a, b].sort().join("\n")).slice(0, 16);
   const wordsOf = (o, k, most) => { const v = o?.[k]; if (!text(v)) throw new No(400, "Write something first."); if (v.length > most) throw new No(400, `This can have up to ${most.toLocaleString("en")} characters.`); return v.trim(); };
 
   const state = () => {
@@ -85,8 +86,12 @@ export async function openHome({ file, port = 7722, host = "127.0.0.1", choices 
     "GET /api/memories": async ({ u }) => {
       const q = (u.searchParams.get("q") ?? "").trim(), near = q ? await sense.near(q) : undefined, b = mcp.now(), side = u.searchParams.get("aspect") ?? "", topic = u.searchParams.get("topic") ?? "", from = Math.max(0, Number(u.searchParams.get("offset")) || 0); let list = b.memories;
       if (q) { const hit = searchBrain({ ...b, conversations: [], files: [] }, q, { limit: 200, chats: false, outdated: true, near }).map((x) => x.text), by = new Map(list.map((m) => [typeof m === "string" ? m : m.content, m])); list = hit.map((t) => by.get(t)).filter(Boolean); } else list = list.slice().reverse();
-      if (side) list = list.filter((m) => m?.aspect === side); if (topic) list = list.filter((m) => topicOf(m) === topic); return { total: list.length, items: list.slice(from, from + 50).map((m) => shown(m, b)) };
+      if (side) list = list.filter((m) => m?.aspect === side); if (topic) list = list.filter((m) => topicOf(m) === topic);
+      if (u.searchParams.get("sort") === "date") { const when = (m) => Date.parse(m?.date) || 0; list = list.slice().sort((x, y) => when(y) - when(x)); } return { total: list.length, items: list.slice(from, from + 50).map((m) => shown(m, b)) };
     },
+    /** What looks like the same thing twice. Only the owner takes one out, or says that both stay. */
+    "GET /api/alike": () => { const b = mcp.now(), all = alike(b).filter((p) => !(c.apart ?? []).includes(pair(idOf(p.a), idOf(p.b)))); return { total: all.length, items: all.slice(0, 50).map((p) => ({ a: shown(p.a, b), b: shown(p.b, b) })) }; },
+    "POST /api/apart": ({ o }) => { c.apart = [...new Set([...(c.apart ?? []), pair(wordsOf(o, "a", 200), wordsOf(o, "b", 200))])].slice(-5000); choices.save(); return { ok: true }; },
     "POST /api/memories": ({ o }) => { const said = wordsOf(o, "content", 8000); if (o.aspect && !ASPECTS.includes(o.aspect)) throw new No(400, "There is no such side."); before(); if (!addTo(path, said, new Date(now()), { aspect: o.aspect || undefined })) throw new No(409, "That was in it already."); return { ok: true }; },
     "PATCH /api/memories": ({ o }) => change((b) => { const i = find(b, o.id), m = typeof b.memories[i] === "string" ? { content: b.memories[i] } : b.memories[i], at = new Date(now()).toISOString();
       if (o.content !== undefined) { const said = wordsOf(o, "content", 8000); if (said !== m.content) { (m.history ??= []).push({ content: m.content, at }); m.content = said; m.updated_at = at; } }
