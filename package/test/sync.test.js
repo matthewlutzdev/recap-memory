@@ -49,3 +49,10 @@ test("one way only, one topic only, and the sheet is locked with the file", asyn
   far.add("Leo is allergic to nuts", { topic: "health" }); far.add("Rent is 900", { topic: "money" }); await go({ way: "pull", topic: "health" }); assert.equal(sent.length, 0); assert.ok(home().includes("Leo is allergic to nuts") && !home().includes("Rent is 900"));
   lockFile(file, "correct horse battery"); await go({ way: "push" }); assert.ok(!home().includes("Rent is 900")); assert.ok(isLocked(readFileSync(`${file}.sync`)));
 });
+test("how private it is and until when it may stay comes along, and only ever gets stricter", async () => {
+  const of = (c) => readBrain(file).memories.find((m) => text(m) === c && m.status !== "outdated"), soon = "2999-01-01T00:00:00Z";
+  far.add("Salary is 5000", { sensitivity: "restricted", expires_at: soon }); const tea = far.add("Tea at five", { sensitivity: "personal" }); addTo(file, "Only until Friday"); store(file, { ...readBrain(file), memories: readBrain(file).memories.map((m) => text(m) === "Only until Friday" ? { ...m, expires_at: soon } : m) });
+  await go(); assert.equal(of("Salary is 5000").sensitivity, "restricted"); assert.equal(of("Salary is 5000").expires_at, soon); assert.ok(!JSON.stringify(sent).includes("Friday")); assert.equal(of("Tea at five").sensitivity, undefined); await still();
+  tea.sensitivity = "confidential"; await go(); assert.equal(of("Tea at five").sensitivity, "confidential"); tea.sensitivity = "public"; await go(); assert.equal(of("Tea at five").sensitivity, "confidential");          // files from before 0.11 heal this way
+  tea.content = "Tea at six"; await go(); assert.equal(of("Tea at six").sensitivity, "confidential"); await still();
+});

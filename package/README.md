@@ -78,7 +78,7 @@ It has five tools:
 
 | Tool | What it does |
 |---|---|
-| `search_memory` | Finds memories, and old chats apart from them. Each memory has its id, its date and who saved it |
+| `search_memory` | Finds memories, and old chats apart from them. Each memory has its id, its date, who saved it, where it comes from, and how well it fits |
 | `list_recent` | The newest memories and chats, without a search word. For the start of a session |
 | `remember` | Saves one fact, preference or decision |
 | `replace_memory` | Something changed: saves what is true now, and keeps the old one marked as outdated |
@@ -97,6 +97,15 @@ Import a newer export later, and only what is new comes in.
 **Make it yours.** The file is an [open format](https://recapmemory.com/brain-format), and a list of sentences is enough. Fields of your own, such as `x_host`, are kept. Change it by hand while the server runs, and the next search sees it. `brain check my.brain` says in plain words what is wrong with it.
 
 **Look, but do not write.** Add `--read-only` after the file.
+
+**What an agent may see** (from version 0.11). These never reach an agent, whichever tool it uses:
+
+- what has passed its `expires_at`, or is `archived`
+- what is more private than allowed. `sensitivity` can be `public`, `personal`, `confidential` or `restricted`. An agent sees up to `confidential`, unless you say otherwise: `brain mcp my.brain --up-to personal`, or for each key in the dashboard
+
+They stay in the file, and you still see them in the dashboard, where you can also set both. An agent is not told that something was held back: with that it could guess.
+
+**Does it fit, and where is it from?** (from version 0.11). Every result has a `match` from 0 to 1: how much of the question is in it, where rare words count more. Below 0.4 it is marked `weak`. `found` says `strong`, `weak` or `nothing` for the whole answer, and `min_match` leaves out what is below your own limit. `weak` is a hint and not a judge: [we measured how often it is right](https://github.com/matthewlutzdev/recap-memory/tree/main/benchmarks/no-match). `source`, `from`, `confidence` and `status` come along as they stand in your file, so an agent can name the page it read.
 
 **Try it with a whole life.** [John Doe](https://recapmemory.com/downloads/john-doe.brain) is made up, with 26 chats and 12 memories:
 

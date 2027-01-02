@@ -86,6 +86,6 @@ memhole's columns are its published list for the same questions, all of which it
 | `instructions.txt` | What the answering model was told |
 | `count.py` | Counts everything again |
 
-How the offline package finds things, by words and by meaning, has [a small test of its own](home-search). Its speed, and how each version compares, is [here](speed).
+How the offline package finds things, by words and by meaning, has [a small test of its own](home-search). Its speed, and how each version compares, is [here](speed). Whether it notices that nothing fits is [here](no-match).
 
 The quoted chats are from LongMemEval by Di Wu and others, under the MIT licence.

@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { spawn } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import { mkdtempSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { request } from "node:http";
 import { tmpdir } from "node:os";
@@ -154,4 +154,17 @@ test("the commands: home, lock and unlock", async () => {
   await run(["brain", "add", file, "The NAS is called Otto"]); assert.match((await run(["brain", "lock", file], { input: PASS })).out, /Encrypted/); assert.ok(lockedFile(file)); assert.match((await run(["brain", "ask", file, "nas"], { input: PASS })).out, /Otto/); assert.match((await run(["brain", "ask", file, "nas"], { input: "wrong wrong wrong" })).out, /password is wrong/); assert.match((await run(["brain", "mcp", file])).out, /locked/);
   assert.match((await run(["brain", "add", file, "Second thing"], { env: { RECAP_BRAIN_PASSWORD: PASS } })).out, /Remembered/); assert.match((await run(["brain", "unlock", file], { input: PASS })).out, /no password now/); assert.equal(readBrain(file).memories.length, 2); assert.equal((await run(["home", "--port", "0"])).code, 1);
   const p = spawn(process.execPath, [BIN, "home", file, "--port", "47722", "--quiet"], { env: { PATH: "", HOME: dir, RECAP_HOME: join(dir, "own") } }); let out = ""; await new Promise((ok) => p.stderr.on("data", (d) => { out += d; if (out.includes("Ctrl+C")) ok(); })); assert.match(out, /http:\/\/127\.0\.0\.1:47722\/#/); assert.equal((await fetch("http://127.0.0.1:47722/")).status, 200); p.kill("SIGTERM"); await new Promise((ok) => p.on("close", ok));
+});
+
+test("a key sees only as much as the owner allows, and the owner can say what is private and until when", async () => {
+  await start(); for (const content of ["The boiler pin is 9144", "The boiler is loud"]) await ask("POST memories", { content });
+  const m = (await ask("GET memories?q=9144")).d.items[0], set = (o) => ask("PATCH memories", { id: m.id, ...o }); assert.equal((await ask("POST agents", { name: "X", upTo: "all" })).code, 400); assert.equal((await set({ sensitivity: "secret" })).code, 400); assert.equal((await set({ expires: "someday" })).code, 400);
+  const { key } = (await ask("POST agents", { name: "Low" })).d, { key: high } = (await ask("POST agents", { name: "High", upTo: "restricted" })).d, sees = async (k) => JSON.stringify(await mcp(k, "tools/call", { name: "search_memory", arguments: { query: "boiler pin" } })).includes("9144");
+  assert.ok(await sees(key)); assert.equal((await set({ sensitivity: "restricted" })).d.private, true); assert.ok(!await sees(key)); assert.ok(await sees(high)); assert.equal((await ask("GET memories?q=9144")).d.items[0].sensitivity, "restricted");
+  assert.equal((await set({ expires: "2020-01-01" })).d.expired, true); assert.ok(!await sees(high)); assert.equal((await ask("GET memories?q=9144")).d.total, 1); assert.equal((await set({ expires: "" })).d.expired, undefined); assert.ok(await sees(high));
+});
+
+test("the command line keeps to the level as well", () => {
+  writeFileSync(file, JSON.stringify({ format: "recap.brain/2", memories: [{ id: "a", content: "The pin is 9144", sensitivity: "confidential" }] })); const run = (args, input) => spawnSync(process.execPath, [BIN, "brain", ...args], { input, encoding: "utf8" }), q = `${JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "search_memory", arguments: { query: "pin" } } })}\n`;
+  assert.match(run(["mcp", file], q).stdout, /9144/); assert.doesNotMatch(run(["mcp", file, "--up-to", "personal"], q).stdout, /9144/); const bad = run(["mcp", file, "--up-to", "all"], q); assert.match(bad.stderr, /--up-to can be/); assert.equal(bad.stdout, ""); assert.match(run(["ask", file, "pin"]).stdout, /9144.*confidential/);
 });

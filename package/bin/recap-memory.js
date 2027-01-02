@@ -55,7 +55,7 @@ const err = (t) => console.error(t), clean = (t) => String(t ?? "").replace(/[\u
 class Wrong extends Error {}
 
 async function main() {
-  let o; try { o = parseArgs({ allowPositionals: true, options: { as: { type: "string" }, key: { type: "boolean" }, yes: { type: "boolean", short: "y" }, "read-only": { type: "boolean" }, past: { type: "boolean" }, aspect: { type: "string" }, port: { type: "string" }, host: { type: "string" }, watch: { type: "string" }, once: { type: "boolean" }, quiet: { type: "boolean" }, pull: { type: "boolean" }, push: { type: "boolean" }, topic: { type: "string" }, help: { type: "boolean", short: "h" }, version: { type: "boolean", short: "v" } } }); } catch (e) { throw new Wrong(e.message); }
+  let o; try { o = parseArgs({ allowPositionals: true, options: { as: { type: "string" }, key: { type: "boolean" }, yes: { type: "boolean", short: "y" }, "read-only": { type: "boolean" }, "up-to": { type: "string" }, past: { type: "boolean" }, aspect: { type: "string" }, port: { type: "string" }, host: { type: "string" }, watch: { type: "string" }, once: { type: "boolean" }, quiet: { type: "boolean" }, pull: { type: "boolean" }, push: { type: "boolean" }, topic: { type: "string" }, help: { type: "boolean", short: "h" }, version: { type: "boolean", short: "v" } } }); } catch (e) { throw new Wrong(e.message); }
   const { values: v, positionals: [what = "help", ...rest] } = o;
   if (v.version) return console.log(JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version);
   if (v.help || what === "help") return console.log(HELP);
@@ -90,6 +90,7 @@ async function main() {
   if (what === "keep") return void await (await import("../lib/auto.js")).later(rest);
   const turnOn = async (file) => {
     const { auto } = await import("../lib/auto.js"), { AGENTS: able, keep, past } = await import("../lib/chats.js");
+    if (v["up-to"] !== undefined) { const { LEVELS } = await import("../lib/brain.js"); if (!file) throw new Wrong("--up-to is for a file. For the online memory, set it at recapmemory.com under Apps."); if (!LEVELS.includes(v["up-to"])) throw new Wrong(`--up-to can be: ${LEVELS.join(", ")}.`); }
     if (file) { const { lockedFile, readBrain } = await import("../lib/brain.js"); if (lockedFile(file)) throw new Wrong("This file has a password, so nothing can be saved into it by itself. Take the password off first, or use the online memory."); if (existsSync(file)) readBrain(file); }
     else if (!savedKey(profile)) throw new Wrong("Sign in first: npx recap-memory connect. Or name a file to stay offline: auto on FILE.");
     else if (!v.yes) {
@@ -97,7 +98,7 @@ async function main() {
       if (!process.stdin.isTTY) throw new Wrong(`${said}\nAdd --yes if that is fine.`);
       const rl = createInterface({ input: process.stdin, output: process.stderr }), a = await rl.question(`${said}\nTurn it on? [y/N] `); rl.close(); if (!/^y(es)?$/i.test(a.trim())) return err("Nothing was changed.");
     }
-    const names = auto(true, { file, profile, ...(v.past && { since: "" }) }); err(`On for ${names.join(" and ")}${file ? ", into your file and without internet" : ""}. Start them again. From then on every chat is saved by itself after each reply.`);
+    const names = auto(true, { file, upTo: v["up-to"], profile, ...(v.past && { since: "" }) }); err(`On for ${names.join(" and ")}${file ? ", into your file and without internet" : ""}. Start them again. From then on every chat is saved by itself after each reply.`);
     if (names.includes("Codex")) err("Codex asks you once to trust it: type /hooks there and allow the four entries of recap-memory.");
     if (v.past) { err(`Taking in ${past()} chats from this computer...`); const n = await keep(null, { all: true }); const { problem } = await import("../lib/chats.js"), p = problem(); err(p ? `${n} messages saved, then it stopped: ${p.text} It goes on by itself when you next start an agent.` : `${n} messages saved.`); }
   };
@@ -156,7 +157,7 @@ async function main() {
 /** What the key may see of the online memory, as a file. It replaces the file only when everything has arrived. */
 async function saveOnline(file, me) {
   const { newBrain, store } = await import("../lib/brain.js"), all = new Map(); for (let offset = 0; offset !== null;) { const r = await me.list({ limit: 100, offset, sort: "oldest", include_outdated: true }); for (const m of r.memories) all.set(m.id, m); offset = r.next_offset ?? null; }
-  store(file, { ...newBrain(), created_at: undefined, exported_at: new Date().toISOString(), memories: [...all.values()].map((m) => Object.fromEntries(["id", "content", "kind", "topic", "tags", "brain", "project", "status", "date", "valid_to"].filter((k) => m[k] != null && m[k] !== "" && !(Array.isArray(m[k]) && !m[k].length)).map((k) => [k, m[k]]))) }); return all.size;
+  store(file, { ...newBrain(), created_at: undefined, exported_at: new Date().toISOString(), memories: [...all.values()].map((m) => Object.fromEntries(["id", "content", "kind", "topic", "tags", "brain", "project", "status", "date", "valid_to", "expires_at", "sensitivity"].filter((k) => m[k] != null && m[k] !== "" && !(Array.isArray(m[k]) && !m[k].length)).map((k) => [k, m[k]]))) }); return all.size;
 }
 
 async function brain([how, file, ...more], v) {
@@ -168,7 +169,7 @@ async function brain([how, file, ...more], v) {
   }
   if (!["check", "ask", "add", "attach", "unpack", "convert", "mcp", "save", "import", "lock", "unlock", "sync", "fetch"].includes(how) || !file) throw new Wrong("Write: brain check, ask, add, attach, import, unpack, convert, lock, unlock, mcp, save or sync, and then the file. Or: brain speed.");
   if (["ask", "add", "attach", "unpack", "convert"].includes(how) && !said) throw new Wrong(`Write something after the file.`);
-  const { ASPECTS, FORMAT, addTo, attach, lockedFile, lockFile, newBrain, openLocked, readBrain, searchBrain, serveBrain, store, unlockFile, unpack } = await import("../lib/brain.js");
+  const { ASPECTS, FORMAT, LEVELS, addTo, attach, lockedFile, lockFile, newBrain, openLocked, readBrain, searchBrain, serveBrain, store, unlockFile, unpack } = await import("../lib/brain.js");
   if (lockedFile(file)) {
     const given = process.env.RECAP_BRAIN_PASSWORD; if (!given && how === "mcp") throw new Error("This file is locked. Use the MCP server of the dashboard (recap-memory home), or set RECAP_BRAIN_PASSWORD.");
     openLocked(file, given ?? await secret("Password: "));
@@ -180,12 +181,13 @@ async function brain([how, file, ...more], v) {
     const n = take(file, f.name, f.data, { about: f.about }); if (!n) throw new Error("There is nothing in this file that we know how to read."); return err(`Added ${n.memories} memories, ${n.chats} chats and ${n.files} files.`);
   }
   if (how === "unlock") { if (!lockedFile(file)) return err("It has no password."); unlockFile(file); return err("It has no password now. Everybody who gets the file can read it."); }
-  if (how === "mcp") return serveBrain(file, { readOnly: v["read-only"] });
+  if (v["up-to"] !== undefined && !LEVELS.includes(v["up-to"])) throw new Wrong(`--up-to can be: ${LEVELS.join(", ")}.`);
+  if (how === "mcp") return serveBrain(file, { readOnly: v["read-only"], upTo: v["up-to"] });
   if (v.aspect !== undefined && !ASPECTS.includes(v.aspect)) throw new Wrong(`--aspect can be: ${ASPECTS.join(", ")}.`);
   if (how === "add") return err(addTo(file, said, new Date(), { aspect: v.aspect }) ? "Remembered." : "That was in it already.");
   if (how === "attach") return err(({ code: "The code is in it now.", file: "It is in the brain now." })[attach(file, more[0], more.slice(1).join(" "))] ?? "That was in it already.");
   if (how === "unpack") { const names = unpack(file, more[0]); return err(names.length ? `Wrote ${names.map(clean).join(", ")} to ${more[0]}.` : "There are no pictures or files in it."); }
-  if (how === "ask") { console.log(searchBrain(readBrain(file), said).map((m) => `- ${clean(m.text)}  (${[m.date, m.chat !== undefined && `${m.who === "user" ? "you" : clean(m.model || "AI")}, in “${clean(m.chat)}”`, m.file && clean(m.file)].filter(Boolean).join(", ") || "memory"})`).join("\n") || "Nothing about this."); return; }
+  if (how === "ask") { console.log(searchBrain(readBrain(file), said, { upTo: "restricted" }).map((m) => `- ${clean(m.text)}  (${[m.date, m.weak && "may not fit", ["confidential", "restricted"].includes(m.sensitivity) && m.sensitivity, m.chat !== undefined && `${m.who === "user" ? "you" : clean(m.model || "AI")}, in “${clean(m.chat)}”`, m.file && clean(m.file)].filter(Boolean).join(", ") || "memory"})`).join("\n") || "Nothing about this."); return; }
   if (how === "check") { const b = readBrain(file), chats = b.conversations ?? []; return console.log(`Valid. ${b.memories.length} memories and ${chats.length} chats with ${chats.reduce((n, c) => n + (c.messages?.length ?? 0), 0)} messages.${b.files?.length ? ` ${b.files.length} file${b.files.length === 1 ? "" : "s"} beside them.` : ""}`); }
   if (how === "sync") {
     if (v.pull && v.push) throw new Wrong("Choose --pull or --push. Without either it goes both ways."); const { sync } = await import("../lib/sync.js"), { RecapMemory } = await import("../lib/client.js"), me = new RecapMemory({ profile: v.as });

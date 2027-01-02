@@ -4,7 +4,7 @@ import { isOpen, openFor, replace, sealFor, textsOf } from "./brain.js";
 
 /** Search by meaning with a model on your own computer or network, through Ollama. It is optional: without it, or while it does not answer, the words decide.
     The vectors lie beside the brain in FILE.meaning, locked with the same password. They can always be made again, so they are never exported. */
-const print = (t) => createHash("sha256").update(t).digest().subarray(0, 16).toString("latin1"), cut = (t) => t.slice(0, 2000), LIKE = .3;
+const print = (t) => createHash("sha256").update(t).digest().subarray(0, 16).toString("latin1"), cut = (t) => t.slice(0, 2000), LIKE = .3, ENOUGH = { embeddinggemma: .37 };          // from where on it is likely the answer: each model has its own scale, see benchmarks/no-match
 const PRIVATE = /^(localhost|127(\.\d+){3}|10(\.\d+){3}|192\.168(\.\d+){2}|172\.(1[6-9]|2\d|3[01])(\.\d+){2}|100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])(\.\d+){2}|\[::1\]|\[f[cd][0-9a-f:]+\]|[a-z0-9_-]+|[a-z0-9_.-]+\.(local|lan|home|internal|home\.arpa))$/i;
 /** Only an address at home. A memory is never sent to one on the internet. */
 export function atHome(url) { let u; try { u = new URL(url); } catch { u = null; } if (!u || !/^https?:$/.test(u.protocol) || !PRIVATE.test(u.hostname) || u.username) throw new Error("Write an address on this computer or in your own network, such as http://127.0.0.1:11434"); return u.origin; }
@@ -55,7 +55,7 @@ export function meaning(path, brain, conf) {
       if (!set || !isOpen(path) || !text(question)) return undefined; let q = asked.get(question);
       if (!q) { try { [q] = await embed(set, [cut(question)], true, 4000); error = ""; } catch (e) { error = e.message; return undefined; } if (asked.size > 200) asked.delete(asked.keys().next().value); asked.set(question, q); }
       if (!set || !isOpen(path)) return undefined; const h = load(); void work();
-      return (t) => { const v = h.get(print(cut(t))); if (!v || v.length !== q.length) return 0; let s = 0; for (let i = 0; i < v.length; i++) s += v[i] * q[i]; return s > LIKE ? s : 0; };
+      return Object.assign((t) => { const v = h.get(print(cut(t))); if (!v || v.length !== q.length) return 0; let s = 0; for (let i = 0; i < v.length; i++) s += v[i] * q[i]; return s > LIKE ? s : 0; }, { enough: ENOUGH[set.model.split(":")[0]] ?? .6 });
     },
   };
   return api;

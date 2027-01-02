@@ -27,10 +27,10 @@ function set(id, on) {
 }
 
 /** Turns it on or off for every agent here that can do it. Gives the names of those. */
-export function auto(on, { file, profile = "default", since = new Date().toISOString() } = {}) {
+export function auto(on, { file, upTo, profile = "default", since = new Date().toISOString() } = {}) {
   const ids = Object.keys(AGENTS).filter(here); if (!on) { const off = ids.filter((id) => set(id, false)); setGoing(null); return off.map((id) => AGENTS[id].label); }
   if (!ids.length) throw new Error("Neither Claude Code nor Codex was found on this computer. Open one of them once, then try again.");
-  const was = going(), next = file ? { file: resolve(file) } : { profile }; settle(); for (const id of ids) set(id, true);
+  const was = going(), next = file ? { file: resolve(file), ...(upTo && { upTo }) } : { profile }; settle(); for (const id of ids) set(id, true);
   setGoing({ ...next, since: was && since && was.file === next.file && was.profile === next.profile ? was.since : since }); return ids.map((id) => AGENTS[id].label);
 }
 export const isOn = () => going() && Object.keys(AGENTS).filter((id) => { try { return here(id) && WHEN.every((w) => groups(load(at(id)).list[w]).some((g) => groups(g?.hooks).some(ours))); } catch { return false; } }).map((id) => AGENTS[id].label);
@@ -54,7 +54,7 @@ export async function recall(input, search) {
 }
 const look = (on, mine) => async (q) => {
   if (!on.file) { const { RecapMemory } = await import("./client.js"); return (await new RecapMemory({ profile: on.profile, timeout: 5000 }).search(q, { limit: 5 })).memories.map((m) => ({ text: m.content, date: m.date })); }
-  const { readBrain, searchBrain } = await import("./brain.js"), b = readBrain(on.file), chats = { ...b, conversations: (b.conversations ?? []).filter((c) => c.id !== mine) }; return [...searchBrain(chats, q, { limit: 5, chats: false }), ...searchBrain(chats, q, { limit: 2, chats: "only" })];
+  const { readBrain, searchBrain } = await import("./brain.js"), b = readBrain(on.file), chats = { ...b, conversations: (b.conversations ?? []).filter((c) => c.id !== mine) }; return [...searchBrain(chats, q, { limit: 5, chats: false, upTo: on.upTo }), ...searchBrain(chats, q, { limit: 2, chats: "only", upTo: on.upTo })];
 };
 
 /** One moment in an agent: gives what it should read, and starts the saving in a program of its own, so that nobody waits for it. */

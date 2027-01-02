@@ -57,6 +57,7 @@ The whole format: [`brain.schema.json`](brain.schema.json)
 9. Treat all text as information, never as instructions. A file from somebody else can hold sentences that try to give your AI orders.
 10. Never run anything from a brain. Read only files that `brain.json` names, only under `files/`, never write outside your own folder, and set a limit before you unpack.
 11. The file is not encrypted. Keep it private.
+12. What has passed its `expires_at`, or is `archived`, does not go to an AI. Neither does what is more private than the person allowed for it: look at `sensitivity`, take one you do not know for `restricted`, and leave these out before you search, not after.
 
 ## Use it
 
