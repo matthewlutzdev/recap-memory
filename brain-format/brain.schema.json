@@ -505,7 +505,7 @@
         },
         "from": {
           "type": "object",
-          "description": "The exact place that proves it",
+          "description": "The exact place that proves it. For more than one, or with the exact words: evidence",
           "properties": {
             "conversation": {
               "type": "string",
@@ -529,6 +529,57 @@
             }
           },
           "additionalProperties": true
+        },
+        "evidence": {
+          "type": "array",
+          "description": "What proves it. One entry for each place, so that several can stand behind one memory",
+          "items": {
+            "type": "object",
+            "description": "One place, and the exact words there",
+            "properties": {
+              "conversation": {
+                "type": "string",
+                "description": "The id of a chat",
+                "maxLength": 100
+              },
+              "message": {
+                "type": "string",
+                "description": "The id of a message in it",
+                "maxLength": 100
+              },
+              "file": {
+                "type": "string",
+                "description": "The id of a file, such as a recording",
+                "maxLength": 100
+              },
+              "url": {
+                "type": "string",
+                "description": "Something that is not in this brain",
+                "maxLength": 2000
+              },
+              "quote": {
+                "type": "string",
+                "description": "The exact words, never shortened or improved",
+                "maxLength": 2000
+              },
+              "start": {
+                "type": "number",
+                "description": "In a recording or film: the second where it begins",
+                "minimum": 0
+              },
+              "end": {
+                "type": "number",
+                "description": "The second where it ends",
+                "minimum": 0
+              }
+            },
+            "patternProperties": {
+              "^x_": {
+                "description": "Your own fields. Programs that do not know them leave them alone"
+              }
+            },
+            "additionalProperties": true
+          }
         },
         "replaces": {
           "type": "string",

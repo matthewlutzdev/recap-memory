@@ -58,6 +58,8 @@ The whole format: [`brain.schema.json`](brain.schema.json)
 10. Never run anything from a brain. Read only files that `brain.json` names, only under `files/`, never write outside your own folder, and set a limit before you unpack.
 11. The file is not encrypted. Keep it private.
 12. What has passed its `expires_at`, or is `archived`, does not go to an AI. Neither does what is more private than the person allowed for it: look at `sensitivity`, take one you do not know for `restricted`, and leave these out before you search, not after.
+13. `evidence` says where a memory comes from: a message, a file, a link, the exact words (`quote`), and in a recording the seconds (`start`, `end`). The original is never changed. A correction is a new memory with `replaces`, and the old one keeps its own evidence.
+14. Check a `quote` against the original before you call it exact. If the original may not go to an AI, neither may the quote. If the person deletes the original, take its quotes out as well.
 
 ## Use it
 

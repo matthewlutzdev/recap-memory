@@ -110,8 +110,53 @@ const rankOf = (upTo) => { const n = LEVELS.indexOf(upTo); if (n < 0) throw new 
 /** What an agent may know of: not put away, not past its date, and not more private than allowed. Everything else does not exist for it. */
 const mayKnow = (x, upTo) => !x?.archived && !expired(x) && level(x) <= rankOf(upTo);
 /** Where it comes from and how sure it is, as it stands in the file. */
-const origin = (m) => { const s = m.source ?? (text(m.x_source) ? { app: m.x_source } : undefined), long = JSON.stringify(s)?.length > 1000; return some({ source: long ? some({ app: cut(s.app), type: cut(s.type), url: cut(s.url) }) : s, from: JSON.stringify(m.from)?.length > 1000 ? undefined : m.from, status: m.status === "outdated" ? undefined : m.status, confidence: m.confidence, sensitivity: m.sensitivity, expires_at: m.expires_at }); };
+const origin = (m, b, see) => { const proven = proof(b, m, see).length; const s = m.source ?? (text(m.x_source) ? { app: m.x_source } : undefined), long = JSON.stringify(s)?.length > 1000; return some({ source: long ? some({ app: cut(s.app), type: cut(s.type), url: cut(s.url) }) : s, sources: proven || undefined, from: JSON.stringify(m.from)?.length > 1000 || !proof(b, { from: m.from }, see).length ? undefined : m.from, status: m.status === "outdated" ? undefined : m.status, confidence: m.confidence, sensitivity: m.sensitivity, expires_at: m.expires_at }); };
 const cut = (t) => text(t) ? t.slice(0, 300) : undefined;
+
+/** What proves a memory: `evidence`, the older `from`, and the files with it. What may not be seen is left out without a word. */
+function proof(b, m, see) {
+  const all = Array.isArray(m?.evidence) ? m.evidence.filter((e) => e && typeof e === "object") : [], f = m?.from;
+  if (f && typeof f === "object" && (f.conversation || f.file) && !all.some((e) => f.conversation ? e.conversation === f.conversation && (!f.message || e.message === f.message) : e.file === f.file)) all.push(f);
+  for (const id of Array.isArray(m?.files) ? m.files : []) if (!all.some((e) => e.file === id)) all.push({ file: id });
+  return all.filter((e) => (e.conversation === undefined || see(chatIn(b, e.conversation))) && (e.file === undefined || see(fileIn(b, e.file))));
+}
+const chatIn = (b, id) => (b.conversations ?? []).find((c) => c?.id === id), fileIn = (b, id) => (b.files ?? []).find((f) => f?.id === id);
+const sees = (upTo, hidden) => (x) => hidden || x === undefined || mayKnow(x, upTo);
+const plain = (t) => String(t ?? "").replace(/[‘’]/g, "'").replace(/[“”„]/g, '"').replace(/\s+/g, " ").trim().toLowerCase(), says = (t, quote) => text(t) && plain(t).includes(plain(quote));
+/** The newest message that holds these exact words, rather one of the person. Short ones such as "yes, do it" could be from anywhere. */
+function spoken(chats, quote, see = () => true) {
+  if (plain(quote).length < 12) return null;
+  for (const c of chats.toReversed()) { if (!text(c?.id) || !see(c)) continue; const hits = (c.messages ?? []).filter((m) => says(m?.text, quote)), m = hits.findLast((x) => x.role === "user") ?? hits.at(-1); if (m) { if (!text(m.id)) m.id = newId(); return { conversation: c.id, message: m.id }; } }
+  return null;
+}
+const second = (x) => typeof x === "number" && Number.isFinite(x) && x >= 0 ? x : undefined;
+/** What an agent names as the source of a memory. Only what is there, and what the agent may see, can be named. */
+function named2(b, list, see) {
+  if (!Array.isArray(list)) throw new Error("sources has to be a list.");
+  return list.slice(0, 10).map((x) => {
+    const e = some({ conversation: text(x?.conversation) ? x.conversation : undefined, message: text(x?.message) ? x.message : undefined, url: text(x?.url) ? x.url.slice(0, 2000) : undefined, quote: text(x?.quote) ? x.quote.trim().slice(0, 2000) : undefined, start: second(x?.start), end: second(x?.end) });
+    if (text(x?.file)) { const f = fileIn(b, x.file) ?? (b.files ?? []).findLast((f) => f?.name === x.file && see(f)); if (!f || !see(f)) throw new Error("There is no file with this name or id."); e.file = f.id; }
+    if (e.end < e.start) throw new Error("end comes before start."); if (e.message && !e.conversation) throw new Error("A message needs its conversation.");
+    const c = e.conversation && chatIn(b, e.conversation); if (e.conversation && (!c || !see(c) || e.message && !(c.messages ?? []).some((m) => m.id === e.message))) throw new Error("There is no such chat or message.");
+    if (e.quote && !e.message && !e.file && !e.url) Object.assign(e, spoken(c ? [c] : b.conversations ?? [], e.quote, see)); return e;
+  }).filter((e) => e.conversation || e.file || e.url || e.quote);
+}
+const clock = (s) => { const n = Math.floor(s), two = (x) => String(x).padStart(2, "0"); return n < 3600 ? `${Math.floor(n / 60)}:${two(n % 60)}` : `${Math.floor(n / 3600)}:${two(Math.floor(n / 60) % 60)}:${two(n % 60)}`; };
+/** A long text, cut around the words that matter. */
+const around = (t, quote, most = 4000) => { if (t.length <= most) return t; const i = Math.max(0, (quote ? t.toLowerCase().indexOf(quote.toLowerCase().slice(0, 40)) : 0) - 500); return `${i ? "… " : ""}${t.slice(i, i + most)}${i + most < t.length ? " …" : ""}`; };
+/** The originals behind a memory, as they stand in the file, and what it said before. `exact` says whether the quoted words really are there. */
+export function sourceOf(b, id, { upTo = "confidential", hidden = false } = {}) {
+  rankOf(upTo); const see = sees(upTo, hidden), find = (x) => b.memories.find((m) => idOf(m) === x && see(m)), raw = find(id); if (!raw) throw new Error("There is no memory with this id. Search again.");
+  const m = typeof raw === "string" ? { content: raw } : raw, before = []; for (let x = m, seen = new Set([id]); text(x.replaces) && !seen.has(x.replaces) && before.length < 20;) { seen.add(x.replaces); x = find(x.replaces); if (!x) break; before.push(some({ id: idOf(x), text: x.content ?? x, date: day(x.date), until: day(x.valid_to) })); if (typeof x === "string") break; }
+  const sources = proof(b, m, see).slice(0, 10).map((e) => {
+    const c = e.conversation !== undefined && chatIn(b, e.conversation), f = e.file !== undefined && fileIn(b, e.file), list = c ? c.messages ?? [] : [], quote = text(e.quote) ? e.quote.slice(0, 2000) : undefined; let i = list.findIndex((x) => e.message !== undefined && x.id === e.message); if (i < 0 && quote) i = list.findIndex((x) => says(x.text, quote));
+    const start = second(e.start), end = second(e.end), where = c && i >= 0 ? list[i].text : f ? f.text : undefined, gone = e.conversation !== undefined && !c || e.file !== undefined && !f || c && e.message !== undefined && i < 0;
+    return some({ quote, exact: quote && text(where) ? says(where, quote) : undefined, time: start === undefined ? undefined : clock(start) + (end === undefined ? "" : ` to ${clock(end)}`), start, end, url: cut(e.url),
+      chat: c ? some({ title: cut(c.title), date: day(c.date), app: cut(c.source), url: cut(c.url), summary: i < 0 ? cut(c.summary) : undefined, messages: i < 0 ? undefined : list.slice(Math.max(0, i - 1), i + 2).map((x) => some({ who: x.role, date: day(x.at), text: around(String(x.text ?? ""), x === list[i] ? quote : "", x === list[i] ? 4000 : 600), this: x === list[i] || undefined })) }) : undefined,
+      file: f ? some({ id: f.id, name: f.name, type: f.type, url: cut(f.url), about: cut(f.alt), text: text(f.text) ? around(f.text, quote) : undefined }) : undefined, missing: gone ? "The original is not in this file any more." : undefined });
+  });
+  return some({ id, text: m.content, date: day(m.date), by: m.by && named(b, m.by), outdated: over(m) || undefined, ...origin({ ...m, from: undefined }, b, see), sources, before });
+}
 
 const INDEX = new WeakMap(), BEFORE = new WeakMap();
 /** Every memory and message with its words counted. Done once for as long as the same file is in use.
@@ -120,7 +165,7 @@ function index(b) {
   if (INDEX.has(b)) return INDEX.get(b);
   const all = [...b.memories.map((m) => typeof m === "string" ? { it: { text: m }, m } : { it: { text: m.content, date: day(m.date) }, raw: m, m, also: [m.aspect, m.topic, ...(Array.isArray(m.tags) ? m.tags : []), m.place?.name, m.code?.path, m.code?.language].filter(Boolean).join(" ") }),
     ...(b.files ?? []).filter((f) => text(f.alt) || text(f.text)).map((f) => ({ it: { text: [f.alt, f.text].filter(text).join("\n"), date: day(f.date), file: f.name ?? f.id }, raw: { status: "" }, of: f, also: f.name ?? "" })),
-    ...(b.conversations ?? []).flatMap((c) => (c.messages ?? []).filter((m) => typeof m.text === "string").map((m) => ({ it: { text: m.text, who: m.role, date: day(m.at) || day(c.date), chat: c.title ?? "", ...((m.model ?? c.model) && m.role === "assistant" && { model: m.model ?? c.model }), ...(text(c.source) && { source: some({ app: c.source, url: cut(c.url) }) }), ...(c.sensitivity && { sensitivity: c.sensitivity }) }, chat: true, of: c, also: c.title ?? "" })))];
+    ...(b.conversations ?? []).flatMap((c) => (c.messages ?? []).filter((m) => typeof m.text === "string").map((m) => ({ it: { text: m.text, who: m.role, date: day(m.at) || day(c.date), chat: c.title ?? "", ...((m.model ?? c.model) && m.role === "assistant" && { model: m.model ?? c.model }), ...(text(c.source) && { source: some({ app: c.source, url: cut(c.url) }) }), ...(text(c.id) && { conversation: c.id }), ...(c.sensitivity && { sensitivity: c.sensitivity }) }, chat: true, of: c, also: c.title ?? "" })))];
   for (const d of all) { const x = d.of ?? d.raw, n = level(x), end = until(x); d.gate = n !== 1 || end < Infinity || x?.archived ? { level: n, until: end, away: !!x?.archived } : null; }          // most have none
   const key = (d) => `${d.it.text}\0${d.also ?? ""}`, old = new Map(BEFORE.get(b)?.map((d) => [key(d), d])); BEFORE.delete(b);
   for (const d of all) {
@@ -151,7 +196,7 @@ export function searchBrain(b, question, { limit = 8, chats = true, outdated = f
     like.forEach(({ d, s }, i) => all.set(d, { ...all.get(d), d, s, i })); found.length = 0;
     for (const { d, match = 0, kw, s = 0, i } of all.values()) found.push({ d, match, s, score: (.5 * 30 * ((kw === undefined ? 0 : 1 / (60 + kw)) + (i === undefined ? 0 : 1 / (60 + i))) + .3 * s) * (d.it.who === "assistant" ? .9 : 1) * (d.raw && over(d.raw) ? .6 : 1) });
   }
-  return found.sort((x, y) => y.score - x.score).filter((x) => !minMatch || Math.max(x.match, x.s ?? 0) >= minMatch).slice(0, limit).map(({ d, match, s }) => ({ ...(d.m && { id: idOf(d.m) }), ...d.it, match: Math.round(match * 100) / 100, ...(s && { meaning: Math.round(s * 100) / 100 }), ...(match < WEAK && !(s >= near?.enough) && { weak: true }), ...(d.raw && d.m && origin(d.raw)), ...(d.raw?.by && { by: named(b, d.raw.by) }), ...(d.raw && over(d.raw) && { outdated: true }) }));
+  return found.sort((x, y) => y.score - x.score).filter((x) => !minMatch || Math.max(x.match, x.s ?? 0) >= minMatch).slice(0, limit).map(({ d, match, s }) => ({ ...(d.m && { id: idOf(d.m) }), ...d.it, match: Math.round(match * 100) / 100, ...(s && { meaning: Math.round(s * 100) / 100 }), ...(match < WEAK && !(s >= near?.enough) && { weak: true }), ...(d.raw && d.m && origin(d.raw, b, sees(upTo, hidden))), ...(d.raw?.by && { by: named(b, d.raw.by) }), ...(d.raw && over(d.raw) && { outdated: true }) }));
 }
 
 const NOT = /\b(?:no|not|never|none|without|cannot|stopped)\b|n['’]t\b/i;
@@ -177,7 +222,7 @@ const named = (b, id) => { const a = (b.agents ?? []).find((x) => x?.id === id);
 /** The newest memories that still hold, and the names of the newest chats. */
 export function recent(b, limit = 10, upTo = "confidential") {
   const last = (l) => l.map((x, i) => [Date.parse(x?.date) || 0, i, x]).sort((x, y) => y[0] - x[0] || y[1] - x[1]).slice(0, limit).map(([, , x]) => x);
-  return { memories: last(b.memories.filter((m) => !over(m) && mayKnow(m, upTo))).map((m) => some({ id: idOf(m), text: m.content ?? m, date: day(m.date), by: m.by && named(b, m.by), ...origin(m) })), chats: last((b.conversations ?? []).filter((c) => mayKnow(c, upTo))).map((c) => some({ title: c.title, date: day(c.date), by: c.source, summary: c.summary })) };
+  return { memories: last(b.memories.filter((m) => !over(m) && mayKnow(m, upTo))).map((m) => some({ id: idOf(m), text: m.content ?? m, date: day(m.date), by: m.by && named(b, m.by), ...origin(m, b, sees(upTo)) })), chats: last((b.conversations ?? []).filter((c) => mayKnow(c, upTo))).map((c) => some({ title: c.title, date: day(c.date), by: c.source, summary: c.summary })) };
 }
 
 /** How fast the search is on this computer, with made-up memories. One of them is the answer, and it has to come first. */
@@ -202,18 +247,21 @@ function agent(b, { name, type = "app", model } = {}) {
   list.push({ id, type, name: name ?? model }); return id;
 }
 const some = (o) => Object.fromEntries(Object.entries(o).filter(([, x]) => x !== undefined && x !== "" && !(Array.isArray(x) && !x.length)));
-export const addTo = (path, content, now = new Date(), { by, model, kind, tags, aspect, upTo } = {}) => alone(path, () => {
+export const addTo = (...a) => !!addMemory(...a);
+/** Gives its id, or nothing if it was there. `sources` is what proves it. */
+export const addMemory = (path, content, now = new Date(), { by, model, kind, tags, aspect, upTo, sources } = {}) => alone(path, () => {
   const b = open(path, now), said = String(content).trim();
   if (!said) throw new Error("There is nothing to remember.");
   // An agent is not told that something it may not see says the same: it could guess with that.
-  if (b.memories.some((m) => !expired(m) && (!upTo || mayKnow(m, upTo)) && (typeof m === "string" ? m : m.content).trim().toLowerCase() === said.toLowerCase())) return false;
-  b.memories.push(some({ id: newId(), content: said, aspect, sensitivity: PRIVATE.includes(aspect) ? "confidential" : undefined, kind, tags, date: now.toISOString(), by: agent(b, by), model })); store(path, b); return true;
+  if (b.memories.some((m) => !expired(m) && (!upTo || mayKnow(m, upTo)) && (typeof m === "string" ? m : m.content).trim().toLowerCase() === said.toLowerCase())) return "";
+  const id = newId(), evidence = sources && named2(b, sources, sees(upTo, !upTo));
+  b.memories.push(some({ id, content: said, evidence, aspect, sensitivity: PRIVATE.includes(aspect) ? "confidential" : undefined, kind, tags, date: now.toISOString(), by: agent(b, by), model })); store(path, b); return id;
 });
 /** Something changed: writes down what is true now, and keeps the old memory as history. */
-export const replaceMemory = (path, id, content, now = new Date(), { by, model, upTo } = {}) => alone(path, () => {
+export const replaceMemory = (path, id, content, now = new Date(), { by, model, upTo, sources } = {}) => alone(path, () => {
   const b = readBrain(path), i = b.memories.findIndex((m) => idOf(m) === id && (!upTo || mayKnow(m, upTo))), said = String(content).trim(); if (i < 0) throw new Error("There is no memory with this id. Search again."); if (!said) throw new Error("There is nothing to remember.");
   const old = typeof b.memories[i] === "string" ? { content: b.memories[i] } : b.memories[i], at = now.toISOString(); if (over(old)) throw new Error("This memory was replaced already. Search again."); if (old.content.trim() === said) throw new Error("It says that already.");
-  const { content: _, history: _h, date: _d, valid_to: _v, expires_at: _e, created_at: _c, updated_at: _u, status: _s, links: _l, files: _f, from: _r, source: _o, model: _m, ...same } = old, next = some({ ...same, id: newId(), content: said, date: at, by: agent(b, by), model, replaces: id });
+  const { content: _, history: _h, date: _d, valid_to: _v, expires_at: _e, created_at: _c, updated_at: _u, status: _s, links: _l, files: _f, from: _r, evidence: _p, source: _o, model: _m, ...same } = old, next = some({ ...same, id: newId(), content: said, date: at, by: agent(b, by), model, evidence: sources && named2(b, sources, sees(upTo, !upTo)), replaces: id });
   b.memories[i] = { ...old, id, status: "outdated", valid_to: at }; b.memories.push(next); store(path, b); return next.id;
 });
 /** Puts a complete file in the place of the old one. If anything fails, the old one stays and nothing is left behind. */
@@ -282,19 +330,29 @@ export function unpack(path, folder) {
   }
   return done;
 }
+/** A chat came in: memories whose words were said in it now point to that message, and so do those that were saved during it. */
+function prove(b, c, more, said) {
+  const during = new Map(); said.forEach((m, i) => { for (const t of m.saved ?? []) { let k = i; while (k >= 0 && more[k].role !== "user") k--; if (k >= 0) during.set(String(t).trim(), more[k]); } });
+  for (const m of b.memories) {
+    if (typeof m === "string") continue; const list = Array.isArray(m.evidence) ? m.evidence : [];
+    for (const e of list) if (text(e?.quote) && e.conversation === undefined && e.file === undefined && e.url === undefined) Object.assign(e, spoken([{ id: c.id, messages: more }], e.quote));
+    const x = during.get(m.content.trim()); if (!x || m.from || list.some((e) => e?.conversation) || !(Date.parse(m.date) >= Date.parse(x.at))) continue;          // one that is older than the message does not come from it
+    if (!text(x.id)) x.id = newId(); m.evidence = [...list, { conversation: c.id, message: x.id }];
+  }
+}
 /** Keeps a whole chat, with who said what, when, and with which model. With the `id` of one that is there, it goes on in that one. */
 export const addChat = (path, { id: chat, title, messages, model }, by, now = new Date()) => alone(path, () => {
   const b = open(path, now), said = (Array.isArray(messages) ? messages : []).filter((m) => ["user", "assistant", "system", "tool"].includes(m?.role) && text(m.text)); if (!said.length) throw new Error("messages is missing. Each one needs role and text.");
   const id = agent(b, by && { ...by, type: "assistant" }), at = now.toISOString();
   const more = said.map((m) => some({ role: m.role, text: m.text, at: text(m.at) && !Number.isNaN(Date.parse(m.at)) ? m.at : undefined, by: m.role === "assistant" ? id : undefined })), old = chat && (b.conversations ??= []).find((c) => c.id === chat);
   if (old) { (old.messages ??= []).push(...more); if (title) old.title = String(title).slice(0, 80); }
-  else (b.conversations ??= []).push(some({ id: chat || createHash("sha256").update(at + JSON.stringify(said)).digest("hex").slice(0, 16), title: String(title || said[0].text).slice(0, 80), date: at, source: by?.name, model, messages: more }));
-  store(path, b); return said.length;
+  const c = old || some({ id: chat || createHash("sha256").update(at + JSON.stringify(said)).digest("hex").slice(0, 16), title: String(title || said[0].text).slice(0, 80), date: at, source: by?.name, model, messages: more }); if (!old) (b.conversations ??= []).push(c);
+  prove(b, c, more, said); store(path, b); return said.length;
 });
 
 /** Takes in another brain. What is there already stays as it is, and nothing comes in twice. */
 export const merge = (path, from) => alone(path, () => {
-  const b = open(path, new Date()), hex = (x) => createHash("sha256").update(x).digest("hex"), word = (m) => (typeof m === "string" ? m : m.content).trim().toLowerCase(), have = new Set(b.memories.map(word)), chats = new Set((b.conversations ?? []).map((x) => hex(JSON.stringify([x.title, x.messages])))), n = { memories: 0, chats: 0, files: 0 }, names2 = new Map((b.agents ?? []).map((a) => [a.id, a])), key = new Map(), more = new Map();
+  const b = open(path, new Date()), hex = (x) => createHash("sha256").update(x).digest("hex"), word = (m) => (typeof m === "string" ? m : m.content).trim().toLowerCase(), have = new Set(b.memories.map(word)), chats = new Map((b.conversations ?? []).map((x) => [hex(JSON.stringify([x.title, x.messages])), x.id])), named = new Map(), came = [], n = { memories: 0, chats: 0, files: 0 }, names2 = new Map((b.agents ?? []).map((a) => [a.id, a])), key = new Map(), more = new Map();
   for (const a of from.agents ?? []) { let id = a.id; for (let k = 2; names2.has(id) && names2.get(id).name !== a.name; k++) id = `${a.id}-${k}`; key.set(a.id, id); if (!names2.has(id)) { names2.set(id, { ...a, id }); (b.agents ??= []).push({ ...a, id }); } }
   const as = new Map(); for (const f of from.files ?? []) {
     const data = fileOf(from, f.id), sha256 = data ? hex(data) : undefined, there = (b.files ?? []).find((x) => data ? x.sha256 === sha256 : x.url && x.url === f.url); if (there) { as.set(f.id, there.id); continue; }
@@ -304,13 +362,15 @@ export const merge = (path, from) => alone(path, () => {
   }
   const fit = (m) => typeof m === "string" ? m : { ...m, ...(m.by && { by: key.get(m.by) }), ...(Array.isArray(m.files) && { files: m.files.map((x) => as.get(x) ?? x) }) };
   const ids = new Set(b.memories.map((x) => x?.id).filter(text)), known = new Map((b.conversations ?? []).filter((x) => text(x.id)).map((x) => [x.id, x]));
-  for (const m of from.memories) if (!have.has(word(m))) { have.add(word(m)); const f = fit(m), id = f?.id; b.memories.push(text(id) && ids.has(id) ? { ...f, id: newId() } : f); if (text(id)) ids.add(id); n.memories++; }
+  for (const m of from.memories) if (!have.has(word(m))) { have.add(word(m)); const f = fit(m), id = f?.id, next = text(id) && ids.has(id) ? { ...f, id: newId() } : f; b.memories.push(next); came.push(next); if (text(id)) ids.add(id); n.memories++; }
   for (const x of from.conversations ?? []) {
-    const print = hex(JSON.stringify([x.title, x.messages])); if (chats.has(print)) continue; chats.add(print); const messages = (x.messages ?? []).map(fit), old = known.get(x.id), says = (m) => `${m.role}\n${m.text ?? ""}`;
+    const print = hex(JSON.stringify([x.title, x.messages])); if (chats.has(print)) { named.set(x.id, chats.get(print)); continue; } chats.set(print, x.id); const messages = (x.messages ?? []).map(fit), old = known.get(x.id), says = (m) => `${m.role}\n${m.text ?? ""}`;
     if (old && (old.messages ?? []).every((m, i) => messages[i] && says(m) === says(messages[i]))) { if (messages.length > old.messages.length) { old.messages.push(...messages.slice(old.messages.length)); n.chats++; } continue; }          // the same chat, which went on since the last export
     if (old && messages.length < old.messages.length && messages.every((m, i) => says(m) === says(old.messages[i]))) continue;
-    const next = { ...x, messages, ...(old && { id: newId() }) }; if (text(next.id)) known.set(next.id, next); (b.conversations ??= []).push(next); n.chats++;
+    const next = { ...x, messages, ...(old && { id: newId() }) }; if (old) named.set(x.id, next.id); if (text(next.id)) known.set(next.id, next); (b.conversations ??= []).push(next); n.chats++;
   }
+  const there = (e) => e && typeof e === "object" ? { ...e, ...(named.has(e.conversation) && { conversation: named.get(e.conversation) }), ...(as.has(e.file) && { file: as.get(e.file) }) } : e;          // the same chat or file may have another id here
+  for (const m of came) if (typeof m === "object") { if (Array.isArray(m.evidence)) m.evidence = m.evidence.map(there); if (m.from) m.from = there(m.from); }
   store(path, b, more); return n;
 });
 
@@ -321,10 +381,15 @@ export const ASPECTS = ["identity", "story", "personality", "strengths", "weakne
 /** These begin as confidential. */
 const PRIVATE = ["weaknesses", "beliefs", "faith", "politics", "sensitive", "health", "money", "fears"];
 const KINDS = ["semantic", "episodic", "procedural", "preference", "goal", "project", "decision", "code"];
+const SOURCES = {
+  quote: { type: "string", maxLength: 2000, description: "The user's own words that say this, copied exactly. Leave it out if they did not say it" },
+  sources: { type: "array", maxItems: 10, description: "Only if it comes from somewhere else than this chat, or from several places", items: { type: "object", properties: { quote: { type: "string", maxLength: 2000, description: "The exact words there" }, conversation: { type: "string", description: "The id of a saved chat, from search_memory" }, file: { type: "string", description: "The name or id of a file in the memory" }, url: { type: "string", maxLength: 2000 }, start: { type: "number", minimum: 0, description: "In a recording: the second where it begins" }, end: { type: "number", minimum: 0 } } } },
+};
 const TOOLS = [
-  { name: "search_memory", description: "Look up what is known about the user. Call it before you answer anything that depends on them, their projects, machines, people or past decisions, and before you ask them something they may have said before. Use the important words of the question. Each memory has an id, a date and who saved it. When two disagree, believe the newer one. outdated: true was right once. match says how much of your question is in it, from 0 to 1. weak: true may be about something else. Always check that a result really answers the question. If none does, say that you do not know instead of guessing. source says where it comes from, so name it when you can.", inputSchema: { type: "object", required: ["query"], properties: { query: { type: "string" }, limit: { type: "integer", minimum: 1, maximum: 50 }, min_match: { type: "number", minimum: 0, maximum: 1, description: "Leave out everything that matches less than this" } } }, annotations: { readOnlyHint: true, openWorldHint: false } },
-  { name: "remember", description: "Call this when the user states a preference, makes a decision, or tells you a lasting fact about themselves or their projects. One fact each time, as a full sentence that makes sense on its own. If it changes something you found before, use replace_memory. Never save secrets, small talk or guesses.", inputSchema: { type: "object", required: ["content"], properties: { content: { type: "string", maxLength: 8000 }, kind: { type: "string", enum: KINDS, description: "code for a piece of code worth using again" }, aspect: { type: "string", enum: ASPECTS, description: "If it tells who the user is: which side of them" }, model: { type: "string", description: "The name of your model, if you know it" } } }, annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false } },
-  { name: "replace_memory", description: "Call this when something you found in search_memory is no longer true or was wrong. It saves what is true now, and keeps the old memory marked as outdated, so nothing is lost.", inputSchema: { type: "object", required: ["id", "content"], properties: { id: { type: "string", description: "The id of the old memory, from search_memory or list_recent" }, content: { type: "string", maxLength: 8000, description: "What is true now, as a full sentence" }, model: { type: "string", description: "The name of your model, if you know it" } } }, annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false } },
+  { name: "search_memory", description: "Look up what is known about the user. Call it before you answer anything that depends on them, their projects, machines, people or past decisions, and before you ask them something they may have said before. Use the important words of the question. Each memory has an id, a date and who saved it. When two disagree, believe the newer one. outdated: true was right once. match says how much of your question is in it, from 0 to 1. weak: true may be about something else. Always check that a result really answers the question. If none does, say that you do not know instead of guessing. source says where it comes from, so name it when you can. sources: 2 means that the originals are there: call show_source when it matters that something is exactly right, or when two disagree.", inputSchema: { type: "object", required: ["query"], properties: { query: { type: "string" }, limit: { type: "integer", minimum: 1, maximum: 50 }, min_match: { type: "number", minimum: 0, maximum: 1, description: "Leave out everything that matches less than this" } } }, annotations: { readOnlyHint: true, openWorldHint: false } },
+  { name: "remember", description: "Call this when the user states a preference, makes a decision, or tells you a lasting fact about themselves or their projects. One fact each time, as a full sentence that makes sense on its own. If it changes something you found before, use replace_memory. Never save secrets, small talk or guesses. The answer shows what was saved before about the same thing: if one of those is not true any more, call replace_memory with its id.", inputSchema: { type: "object", required: ["content"], properties: { content: { type: "string", maxLength: 8000 }, kind: { type: "string", enum: KINDS, description: "code for a piece of code worth using again" }, aspect: { type: "string", enum: ASPECTS, description: "If it tells who the user is: which side of them" }, ...SOURCES, model: { type: "string", description: "The name of your model, if you know it" } } }, annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false } },
+  { name: "replace_memory", description: "Call this when something you found in search_memory is no longer true or was wrong. It saves what is true now, and keeps the old memory marked as outdated, so nothing is lost.", inputSchema: { type: "object", required: ["id", "content"], properties: { id: { type: "string", description: "The id of the old memory, from search_memory or list_recent" }, content: { type: "string", maxLength: 8000, description: "What is true now, as a full sentence" }, ...SOURCES, model: { type: "string", description: "The name of your model, if you know it" } } }, annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false } },
+  { name: "show_source", description: "The originals behind one memory, word for word: the messages with what was said around them, files, links and times in a recording. And what it said before it was corrected. Use it to check, not every time. exact: false means that the quoted words are not in the original.", inputSchema: { type: "object", required: ["id"], properties: { id: { type: "string", description: "The id of a memory, from search_memory or list_recent" } } }, annotations: { readOnlyHint: true, openWorldHint: false } },
   { name: "list_recent", description: "The newest memories and the titles of the newest chats. Call it at the start of a session, or when the user says something like “continue where we left off”. No search words needed.", inputSchema: { type: "object", properties: { limit: { type: "integer", minimum: 1, maximum: 50 } } }, annotations: { readOnlyHint: true, openWorldHint: false } },
   { name: "save_chat", description: "Keep this chat word for word. Call it only when the user asks you to save the chat. For single facts use remember.", inputSchema: { type: "object", required: ["messages"], properties: { title: { type: "string" }, model: { type: "string", description: "The name of your model, if you know it" }, messages: { type: "array", items: { type: "object", required: ["role", "text"], properties: { role: { type: "string", enum: ["user", "assistant"] }, text: { type: "string" }, at: { type: "string", description: "When, as ISO 8601" } } } } } }, annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false } },
 ];
@@ -338,9 +403,14 @@ export function answers(path) {
     if (existsSync(path)) now();
     if (name === "search_memory") { if (!text(a?.query)) throw new Error("query is missing."); const b = existsSync(path) ? now() : newBrain(), limit = most(a), minMatch = Math.min(1, Math.max(0, Number(a.min_match) || 0)), memories = searchBrain(b, a.query, { limit, chats: false, outdated: true, near, upTo, minMatch }), said = searchBrain(b, a.query, { limit: Math.ceil(limit / 2), chats: "only", near, upTo, minMatch }), all = [...memories, ...said]; return { note: NOTE, found: !all.length ? "nothing" : all.every((x) => x.weak) ? "weak" : "strong", memories, chats: said }; }
     if (name === "list_recent") return { note: NOTE, ...recent(existsSync(path) ? now() : newBrain(), most(a), upTo) };
-    if (name === "save_chat") return { saved: addChat(path, { ...a, id: undefined, model: text(a?.model) ? a.model.slice(0, 120) : undefined }, app) };
+    if (name === "show_source") { if (!existsSync(path)) throw new Error("There is no memory with this id. Search again."); return { note: NOTE, ...sourceOf(now(), String(a?.id ?? ""), { upTo }) }; }
+    if (name === "save_chat") return { saved: addChat(path, { ...a, messages: Array.isArray(a?.messages) ? a.messages.map((m) => ({ ...m, saved: undefined })) : undefined, id: undefined, model: text(a?.model) ? a.model.slice(0, 120) : undefined }, app) };
     if (!text(a?.content) || a.content.length > 8000) throw new Error("content is missing or too long.");
-    if (name === "replace_memory") return { saved: true, id: replaceMemory(path, String(a.id ?? ""), a.content, new Date(), { by: app, upTo, model: text(a.model) ? a.model.slice(0, 120) : undefined }) }; return { saved: addTo(path, a.content, new Date(), { by: app, upTo, kind: KINDS.includes(a.kind) ? a.kind : undefined, aspect: ASPECTS.includes(a.aspect) ? a.aspect : undefined, model: text(a.model) ? a.model.slice(0, 120) : undefined }) };
+    const own = text(a.quote) ? [{ quote: a.quote }] : undefined, sources = a.sources == null ? own : Array.isArray(a.sources) ? [...own ?? [], ...a.sources] : a.sources;
+    if (name === "replace_memory") return { saved: true, id: replaceMemory(path, String(a.id ?? ""), a.content, new Date(), { by: app, upTo, sources, model: text(a.model) ? a.model.slice(0, 120) : undefined }) };
+    const like = existsSync(path) ? searchBrain(now(), a.content, { limit: 4, chats: false, upTo }).filter((m) => m.id && m.match >= .5).slice(0, 3).map((m) => ({ id: m.id, text: m.text, date: m.date })) : [];
+    const id = addMemory(path, a.content, new Date(), { by: app, upTo, sources, kind: KINDS.includes(a.kind) ? a.kind : undefined, aspect: ASPECTS.includes(a.aspect) ? a.aspect : undefined, model: text(a.model) ? a.model.slice(0, 120) : undefined });
+    return id ? { saved: true, id, ...(like.length && { before: like, next: "Is one of these not true any more? Then call replace_memory with its id and this text. If all are true, do nothing." }) } : { saved: false };
   };
   return { forget() { kept = null; }, now, answer(m, { app, readOnly = false, near, upTo = "confidential" } = {}) {
     if (m?.id === undefined || !m.method) return null;

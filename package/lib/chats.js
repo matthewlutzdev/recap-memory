@@ -41,6 +41,12 @@ function codex(d) {
   return d.type === "response_item" && p?.type === "message" && ["user", "assistant"].includes(p.role) ? { role: p.role, text: p.role === "user" ? human(words(p.content, ["input_text"])) : words(p.content, ["output_text"]) } : null;
 }
 
+/** What an agent saved in this step, from its own log. So a memory can point to what was said, without asking the model for it. */
+function kept(d) {
+  const calls = d?.type === "assistant" && !d.isSidechain && Array.isArray(d.message?.content) ? d.message.content.filter((x) => x?.type === "tool_use").map((x) => [x.name, x.input]) : d?.type === "response_item" && d.payload?.type === "function_call" ? [[d.payload.name, d.payload.arguments]] : [];
+  return calls.filter(([name]) => /(?:^|__|\.)(?:remember|replace_memory)$/.test(name)).map(([, a]) => { try { return (typeof a === "string" ? JSON.parse(a) : a)?.content; } catch { return null; } }).filter((t) => typeof t === "string");
+}
+
 /** The whole lines of a file from a place on, each with the place where it ends. A line still being written is left for next time. */
 function* lines(path, from) {
   const f = openSync(path, "r"), part = Buffer.allocUnsafe(1 << 20); let parts = [], at = from, n;
@@ -56,7 +62,7 @@ function* lines(path, from) {
 export function said(agent, path, from = 0, { since = "", last = "" } = {}) {
   const out = []; let end = from, title, model, cwd, run = last ? [last] : [], who = last.split(":")[0];
   for (const [line, at] of lines(path, from)) {
-    end = at; let d; try { d = JSON.parse(line); } catch { continue; } const m = d && typeof d === "object" && AGENTS[agent].says(d); if (!m) continue;
+    end = at; let d; try { d = JSON.parse(line); } catch { continue; } const k = kept(d); if (k.length && out.length) (out.at(-1).saved ??= []).push(...k); const m = d && typeof d === "object" && AGENTS[agent].says(d); if (!m) continue;
     if (m.stop) return { messages: [], end: statSync(path).size }; if (m.title) title = String(m.title); if (m.model) model = m.model; if (m.cwd) cwd = m.cwd; if (!m.role) continue;
     const text = withoutSecrets(m.text.replace(/<private>[\s\S]*?(?:<\/private>|$)/gi, "")).trim(); if (!text || (since && !(d.timestamp >= since))) continue;
     const key = `${m.role}:${hash(text)}`; if (m.role !== who) { run = []; who = m.role; } if (run.includes(key)) continue; run.push(key);          // Codex writes some messages twice
@@ -88,7 +94,7 @@ export async function save({ agent, session, path, cwd }, { on = going(), hint, 
     while (r.messages.length) {          // in parts, each written down as soon as it is safe, so that nothing is sent twice
       let k = 0, size = 0; while (k < r.messages.length && k < 500 && (!k || size + r.messages[k].text.length < 1e6)) size += r.messages[k++].text.length;
       const part = r.messages.splice(0, k), messages = part.map(({ role, text, at }) => ({ role, text, at })), by = { name: AGENTS[agent].label };
-      if (on.file) { s.chat ??= hash(`${session}\n${part[0].end}`).slice(0, 16); addChat(on.file, { id: s.chat, title: r.title, messages, model: r.model }, by); }
+      if (on.file) { s.chat ??= hash(`${session}\n${part[0].end}`).slice(0, 16); addChat(on.file, { id: s.chat, title: r.title, messages: messages.map((m, i) => ({ ...m, saved: part[i].saved })), model: r.model }, by); }
       else s.chat = await send(online, s.chat, messages, r.title);
       n += k; s.from = part.at(-1).end; s.last = part.at(-1).key; put(at, s);
     }

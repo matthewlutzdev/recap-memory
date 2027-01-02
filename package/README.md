@@ -74,11 +74,12 @@ Each memory keeps its time, and which agent and model wrote it. Say "save this c
 
 With a local model, nothing leaves your house. If the agent uses a model online, what it looks up goes to that company.
 
-It has five tools:
+It has six tools:
 
 | Tool | What it does |
 |---|---|
 | `search_memory` | Finds memories, and old chats apart from them. Each memory has its id, its date, who saved it, where it comes from, and how well it fits |
+| `show_source` | The originals behind one memory, word for word, and what it said before (from version 0.12) |
 | `list_recent` | The newest memories and chats, without a search word. For the start of a session |
 | `remember` | Saves one fact, preference or decision |
 | `replace_memory` | Something changed: saves what is true now, and keeps the old one marked as outdated |
@@ -104,6 +105,24 @@ Import a newer export later, and only what is new comes in.
 - what is more private than allowed. `sensitivity` can be `public`, `personal`, `confidential` or `restricted`. An agent sees up to `confidential`, unless you say otherwise: `brain mcp my.brain --up-to personal`, or for each key in the dashboard
 
 They stay in the file, and you still see them in the dashboard, where you can also set both. An agent is not told that something was held back: with that it could guess.
+
+**Where it comes from, word for word** (from version 0.12). A memory can point to several places: a message in a chat, a file, a link, the exact words, and the seconds in a recording.
+
+```json
+{ "content": "Backups run every night at three",
+  "evidence": [
+    { "conversation": "c1", "message": "c1-3", "quote": "Every night at three, please." },
+    { "file": "talk", "start": 754, "end": 761.5, "quote": "nightly, at three" }
+  ] }
+```
+
+- Search only says how many sources there are. `show_source` brings the originals when it matters, so they do not fill up the context.
+- It compares the quoted words with the original and says `exact: false` if they are not there. It cannot check a link or the sound of a recording, only a text that is in the file.
+- With `auto on`, the program sets the link itself when Claude Code or Codex saves something. Nobody has to ask the AI for it.
+- The original stays as it is. A correction is a new memory with its own sources, and the old one keeps its own.
+- In the dashboard, press **Source** at a memory.
+
+**When something new contradicts something old.** An agent that saves a memory is shown up to three older ones that share at least half of its words, and is asked whether they are still true. It decides: the program does not understand the meaning. What already contradicts itself in your file is not searched for.
 
 **Does it fit, and where is it from?** (from version 0.11). Every result has a `match` from 0 to 1: how much of the question is in it, where rare words count more. Below 0.4 it is marked `weak`. `found` says `strong`, `weak` or `nothing` for the whole answer, and `min_match` leaves out what is below your own limit. `weak` is a hint and not a judge: [we measured how often it is right](https://github.com/matthewlutzdev/recap-memory/tree/main/benchmarks/no-match). `source`, `from`, `confidence` and `status` come along as they stand in your file, so an agent can name the page it read.
 
