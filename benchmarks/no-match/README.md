@@ -7,7 +7,7 @@ curl -LO https://huggingface.co/datasets/xiaowu0162/longmemeval-cleaned/resolve/
 node run.mjs longmemeval_s_cleaned.json
 ```
 
-470 questions of [LongMemEval](https://github.com/xiaowu0162/LongMemEval), each about hundreds of chat messages. Search by words only. We chose the limit of 0.4 on the first 217 and then looked at the other 253:
+470 questions of [LongMemEval](https://github.com/xiaowu0162/LongMemEval), each about hundreds of chat messages. Search by words only. Two halves, to see whether the numbers hold. We had seen both when we chose the limit of 0.4:
 
 | At a limit of 0.4 | First 217 | Other 253 |
 |---|--:|--:|
